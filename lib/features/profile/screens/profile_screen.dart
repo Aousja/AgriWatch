@@ -1,15 +1,17 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:iconsax/iconsax.dart';
+import 'package:agriwatch/core/design/app_icons.dart';
 
 import '../../../core/design/app_design.dart';
 import '../../auth/screens/linked_sign_in_methods_screen.dart';
 import '../../auth/screens/welcome_screen.dart';
-import '../../auth/services/firebase_auth_service.dart';
+import '../../auth/widgets/confirm_sign_out.dart';
 import '../../language/language_screen.dart';
+import '../../complaints/screens/complaints_screen.dart';
 import 'access_request_screen.dart';
 import '../models/user_profile.dart';
 import 'settings_screen.dart';
+import 'app_information_screen.dart';
 import 'profile_edit_screen.dart';
 import '../../../core/design/workflow_copy.dart';
 
@@ -58,18 +60,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
     final contact = _firstAvailable([
       _profile?.phoneNumber,
-      _profile?.email,
       user?.phoneNumber,
-      user?.email,
     ], fallback: WorkflowCopy.text('Not provided'));
-    final contactLabel =
-        _hasValue(_profile?.phoneNumber) || _hasValue(user?.phoneNumber)
-        ? 'Mobile number'
-        : 'Email';
+    const contactLabel = 'Mobile number';
     final district = _valueOr(
       _profile?.district,
       WorkflowCopy.text('District not set'),
     );
+    final email = _firstAvailable([
+      _profile?.email,
+      user?.email,
+    ], fallback: WorkflowCopy.text('Not provided'));
     final role = switch (_profile?.role) {
       'farmer' => 'Farmer',
       'pdma_officer' => 'PDMA Officer',
@@ -82,24 +83,70 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
-          _profileHeader(
-            context,
-            displayName: displayName,
-            role: WorkflowCopy.text(role),
-            district: district,
-          ),
           Padding(
             padding: AppDesign.pagePadding,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 22),
+                const SizedBox(height: 24),
+                Text(
+                  AppCopy.text('YOUR AGRIWATCH', 'آپ کا ایگری واچ'),
+                  style: const TextStyle(
+                    color: AppDesign.muted,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  AppCopy.text('A little about you.', 'آپ کے بارے میں۔'),
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    color: AppDesign.ink,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  AppCopy.text(
+                    'Your details and account preferences.',
+                    'آپ کی معلومات اور اکاؤنٹ کی ترجیحات۔',
+                  ),
+                  style: const TextStyle(color: AppDesign.muted, height: 1.45),
+                ),
+                const SizedBox(height: 20),
+                _profileHeader(
+                  context,
+                  displayName: displayName,
+                  role: WorkflowCopy.text(role),
+                  district: district,
+                ),
+                const SizedBox(height: 24),
+                _listSurface([
+                  _accountRow(
+                    context,
+                    icon: Iconsax.note_text,
+                    title: 'My Reports',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => ComplaintsScreen(
+                          profile: _profile,
+                          onProfileUpdated: widget.onProfileUpdated,
+                        ),
+                      ),
+                    ),
+                  ),
+                ]),
+                const SizedBox(height: 24),
                 _sectionTitle('Personal Information'),
                 const SizedBox(height: 9),
                 _personalInformationCard(
                   contactLabel: contactLabel,
-                  contact: contact,
+                  contact: contactLabel == 'Mobile number'
+                      ? _maskPhone(contact)
+                      : contact,
                   district: district,
+                  email: email,
                 ),
                 const SizedBox(height: 24),
                 _sectionTitle('Settings & Account'),
@@ -113,6 +160,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     context,
                     icon: Iconsax.message_question,
                     title: 'Help & FAQ',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const AppInformationScreen(
+                          section: AppInformation.help,
+                        ),
+                      ),
+                    ),
                   ),
                   _accountRow(
                     context,
@@ -123,6 +177,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     context,
                     icon: Iconsax.info_circle,
                     title: 'About AgriWatch',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const AppInformationScreen(
+                          section: AppInformation.about,
+                        ),
+                      ),
+                    ),
                   ),
                 ]),
                 const SizedBox(height: 24),
@@ -144,91 +205,148 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final photoUrl = _profile?.photoUrl?.trim();
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 26, 20, 28),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppDesign.greenDark, AppDesign.green],
-        ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppDesign.greenSoft,
+        borderRadius: BorderRadius.circular(AppDesign.radius),
+        border: Border.all(color: AppDesign.border),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CircleAvatar(
-            radius: 40,
-            backgroundColor: Colors.white,
-            foregroundImage: photoUrl == null || photoUrl.isEmpty
-                ? null
-                : NetworkImage(photoUrl),
-            child: Text(
-              _initials(displayName),
-              style: const TextStyle(
-                color: AppDesign.greenDark,
-                fontSize: 25,
-                fontWeight: FontWeight.w800,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              CircleAvatar(
+                radius: 38,
+                backgroundColor: Colors.white,
+                foregroundImage: photoUrl == null || photoUrl.isEmpty
+                    ? null
+                    : NetworkImage(photoUrl),
+                child: Text(
+                  _initials(displayName),
+                  style: const TextStyle(
+                    color: AppDesign.greenDark,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ),
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Text(
-                        displayName,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
+                    Row(
+                      children: [
+                        const Icon(
+                          Iconsax.user,
+                          size: 15,
+                          color: AppDesign.greenDark,
                         ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            role,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppDesign.greenDark,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      displayName,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: AppDesign.ink,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                    IconButton(
-                      onPressed: _editProfile,
-                      tooltip: WorkflowCopy.text('Edit profile'),
-                      visualDensity: VisualDensity.compact,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints.tightFor(
-                        width: 40,
-                        height: 40,
-                      ),
-                      icon: Icon(
-                        Iconsax.edit_2,
-                        color: Colors.white.withValues(alpha: 0.76),
-                        size: 18,
-                      ),
+                    const SizedBox(height: 5),
+                    Row(
+                      children: [
+                        const Icon(
+                          Iconsax.location,
+                          size: 15,
+                          color: AppDesign.muted,
+                        ),
+                        const SizedBox(width: 5),
+                        Expanded(
+                          child: Text(
+                            district,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppDesign.muted,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-                const SizedBox(height: 5),
-                Text(
-                  role,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.9),
-                    fontWeight: FontWeight.w600,
-                  ),
+              ),
+              const SizedBox(width: 4),
+              IconButton(
+                onPressed: _editProfile,
+                tooltip: WorkflowCopy.text('Edit profile'),
+                constraints: const BoxConstraints.tightFor(
+                  width: 48,
+                  height: 48,
                 ),
-                const SizedBox(height: 1),
-                Text(
-                  district,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.72),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
+                icon: const Icon(Iconsax.edit_2, color: AppDesign.greenDark),
+              ),
+            ],
+          ),
+          if (_profile?.accessGranted == true) ...[
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: .72),
+                borderRadius: BorderRadius.circular(AppDesign.radiusSmall),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Iconsax.shield_tick,
+                    size: 16,
+                    color: AppDesign.greenDark,
                   ),
-                ),
-              ],
+                  const SizedBox(width: 7),
+                  Text(
+                    AppCopy.text(
+                      'Verified application access',
+                      'تصدیق شدہ ایپ رسائی',
+                    ),
+                    style: const TextStyle(
+                      color: AppDesign.greenDark,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: _editProfile,
+            icon: const Icon(Iconsax.edit_2),
+            label: Text(WorkflowCopy.text('Edit profile')),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(48),
+              foregroundColor: AppDesign.greenDark,
+              side: const BorderSide(color: AppDesign.border),
             ),
           ),
         ],
@@ -240,9 +358,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required String contactLabel,
     required String contact,
     required String district,
+    required String email,
   }) {
     return _card([
-      _informationRow(icon: Iconsax.call, label: contactLabel, value: contact),
+      _informationRow(
+        icon: Iconsax.call,
+        label: contactLabel,
+        value: contact,
+        ltr: contactLabel == 'Mobile number',
+      ),
+      _informationRow(
+        icon: Iconsax.sms,
+        label: 'Email',
+        value: email,
+        ltr: true,
+      ),
       _informationRow(
         icon: Iconsax.location,
         label: 'District & region',
@@ -255,6 +385,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required IconData icon,
     required String label,
     required String value,
+    bool ltr = false,
   }) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
@@ -280,6 +411,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 const SizedBox(height: 3),
                 Text(
                   value,
+                  textDirection: ltr ? TextDirection.ltr : null,
                   style: const TextStyle(
                     color: AppDesign.ink,
                     fontSize: 14,
@@ -465,7 +597,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
             context,
             icon: Iconsax.notification,
             title: 'Notifications',
-            trailing: const Switch.adaptive(value: false, onChanged: null),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const AppInformationScreen(
+                  section: AppInformation.notifications,
+                ),
+              ),
+            ),
           ),
           _settingsDivider(),
           _settingsGroupLabel('Security'),
@@ -473,6 +611,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
             context,
             icon: Iconsax.security_safe,
             title: 'Privacy & Security',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) =>
+                    const AppInformationScreen(section: AppInformation.privacy),
+              ),
+            ),
           ),
           _accountRow(
             context,
@@ -555,9 +699,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return trimmed == null || trimmed.isEmpty ? fallback : trimmed;
   }
 
-  bool _hasValue(String? value) {
-    final trimmed = value?.trim();
-    return trimmed != null && trimmed.isNotEmpty;
+  String _maskPhone(String value) {
+    final digits = value.replaceAll(RegExp(r'\D'), '');
+    if (digits.length < 7) return value;
+    return '${digits.substring(0, 4)} ••• ••${digits.substring(digits.length - 2)}';
   }
 
   String _firstAvailable(List<String?> values, {required String fallback}) {
@@ -587,7 +732,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _signOut(BuildContext context) async {
-    await FirebaseAuthService.instance.signOut();
+    if (!await confirmSignOut(context)) return;
     if (!context.mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const WelcomeScreen()),

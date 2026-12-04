@@ -1,7 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:iconsax/iconsax.dart';
+import 'package:agriwatch/core/design/app_icons.dart';
 
+import '../../../core/design/app_design.dart';
 import '../services/firebase_auth_service.dart';
 import '../widgets/google_logo_icon.dart';
 
@@ -20,6 +21,8 @@ class _LinkedSignInMethodsScreenState
   bool _loading = false;
   String? _verificationId;
   late Set<String> _providers;
+
+  String _copy(String english, String urdu) => AppCopy.text(english, urdu);
 
   @override
   void initState() {
@@ -183,38 +186,41 @@ class _LinkedSignInMethodsScreenState
   Widget _providerRow({required String id, required String label, required Widget icon, VoidCallback? onLink}) {
     final linked = _hasProvider(id);
     return ListTile(
-      contentPadding: EdgeInsets.zero,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      minLeadingWidth: 36,
       leading: SizedBox(width: 36, child: Center(child: icon)),
-      title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
-      subtitle: Text(linked ? 'Linked to this account' : 'Not linked'),
+      title: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, color: AppDesign.ink)),
+      subtitle: Text(linked ? _copy('Linked to this account', 'اس اکاؤنٹ سے منسلک') : _copy('Not linked', 'منسلک نہیں')),
       trailing: linked
           ? const Icon(Iconsax.tick_circle, color: Color(0xFF2E7D32))
-          : OutlinedButton(onPressed: _loading ? null : onLink, child: const Text('Link')),
+          : OutlinedButton(onPressed: _loading ? null : onLink, child: Text(_copy('Link', 'منسلک کریں'))),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Linked Sign-In Methods')),
+      appBar: AppBar(title: Text(_copy('Linked sign-in methods', 'منسلک سائن اِن طریقے'))),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+        padding: AppDesign.pagePadding.copyWith(top: 20, bottom: 28),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Your sign-in methods', style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
+            Text(_copy('Sign-in methods', 'سائن اِن کے طریقے'), style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
-            const Text('Link more methods to keep one AgriWatch account and one profile.'),
+            Text(_copy('Link another method to keep one AgriWatch account and profile.', 'ایک ہی ایگری واچ اکاؤنٹ اور پروفائل رکھنے کے لیے دوسرا طریقہ منسلک کریں۔'), style: const TextStyle(color: AppDesign.muted, height: 1.45)),
             const SizedBox(height: 24),
-            _providerRow(id: 'phone', label: 'Phone', icon: const Icon(Iconsax.call, color: Color(0xFF2E7D32)), onLink: _sendPhoneCode),
+            Container(decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppDesign.radius), border: Border.all(color: AppDesign.border)), child: Column(children: [
+            _providerRow(id: 'phone', label: _copy('Phone', 'فون'), icon: const Icon(Iconsax.call, color: AppDesign.greenDark), onLink: _sendPhoneCode),
             if (_verificationId != null) ...[
               const SizedBox(height: 8),
-              TextField(controller: _otpController, keyboardType: TextInputType.number, maxLength: 6, decoration: const InputDecoration(labelText: 'Verification code', counterText: '')),
+              TextField(controller: _otpController, textDirection: TextDirection.ltr, keyboardType: TextInputType.number, maxLength: 6, decoration: InputDecoration(labelText: _copy('Verification code', 'تصدیقی کوڈ'), counterText: '')),
               const SizedBox(height: 8),
-              SizedBox(width: double.infinity, child: FilledButton(onPressed: _loading ? null : _verifyPhoneCode, child: const Text('Verify and link phone'))),
+              SizedBox(width: double.infinity, child: FilledButton(onPressed: _loading ? null : _verifyPhoneCode, child: Text(_copy('Verify and link phone', 'تصدیق کرکے فون منسلک کریں')))),
             ],
             _providerRow(id: 'google.com', label: 'Google', icon: const GoogleLogoIcon(size: 24), onLink: _linkGoogle),
-            _providerRow(id: 'password', label: 'Email and password', icon: const Icon(Iconsax.sms, color: Color(0xFF2E7D32)), onLink: _linkEmail),
+            _providerRow(id: 'password', label: _copy('Email and password', 'ای میل اور پاس ورڈ'), icon: const Icon(Iconsax.sms, color: AppDesign.greenDark), onLink: _linkEmail),
+            ])),
             if (_loading) const Padding(padding: EdgeInsets.only(top: 20), child: Center(child: CircularProgressIndicator())),
           ],
         ),

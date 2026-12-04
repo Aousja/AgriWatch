@@ -8,7 +8,7 @@ import 'firebase_options.dart';
 import 'core/services/local_storage_service.dart';
 import 'core/services/supabase_bridge.dart';
 import 'core/design/app_design.dart';
-import 'features/splash/splash_screen.dart';
+import 'features/Splash/splash_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

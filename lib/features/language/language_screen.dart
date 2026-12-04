@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:iconsax/iconsax.dart';
+import 'package:agriwatch/core/design/app_icons.dart';
 
 import '../../core/services/local_storage_service.dart';
+import '../../core/design/app_design.dart';
 import '../auth/screens/welcome_screen.dart';
 
 class LanguageScreen extends StatefulWidget {
@@ -43,11 +44,11 @@ class _LanguageScreenState extends State<LanguageScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const green = Color(0xFF2E7D32);
+    const green = AppDesign.green;
 
     return Scaffold(
       appBar: widget.returnToPrevious ? AppBar() : null,
-      backgroundColor: Colors.white,
+      backgroundColor: AppDesign.canvas,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
@@ -68,7 +69,7 @@ class _LanguageScreenState extends State<LanguageScreen> {
                   fontSize: 29,
                   fontWeight: FontWeight.bold,
                   height: 1.3,
-                  color: Color(0xFF17351D),
+                  color: AppDesign.ink,
                 ),
               ),
 
@@ -89,7 +90,7 @@ class _LanguageScreenState extends State<LanguageScreen> {
               Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  "Select one",
+                  AppCopy.text('Select one', 'ایک زبان منتخب کریں'),
                   style: TextStyle(
                     color: Colors.grey.shade700,
                     fontSize: 14,

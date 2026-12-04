@@ -1,15 +1,17 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:iconsax/iconsax.dart';
+import 'package:agriwatch/core/design/app_icons.dart';
 
 import '../../../core/config/supabase_config.dart';
 import '../../../core/design/app_design.dart';
 import '../../../core/services/supabase_bridge.dart';
 import '../../auth/screens/linked_sign_in_methods_screen.dart';
 import '../../auth/screens/welcome_screen.dart';
-import '../../auth/services/firebase_auth_service.dart';
+import '../../auth/screens/password_recovery_screen.dart';
+import '../../auth/widgets/confirm_sign_out.dart';
 import '../../language/language_screen.dart';
 import '../../../core/services/local_storage_service.dart';
+import 'app_information_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -23,6 +25,16 @@ class SettingsScreen extends StatelessWidget {
         body: ListView(
           padding: AppDesign.pagePadding.copyWith(top: 12, bottom: 28),
           children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                AppCopy.text(
+                  'Account preferences and sign-in options.',
+                  'اکاؤنٹ کی ترجیحات اور سائن اِن کے اختیارات۔',
+                ),
+                style: const TextStyle(color: AppDesign.muted, height: 1.45),
+              ),
+            ),
             if (kDebugMode && SupabaseConfig.isConfigured)
               _group(context, 'Bridge verification', [
                 _item(
@@ -62,6 +74,20 @@ class SettingsScreen extends StatelessWidget {
                 AppCopy.text('Change phone number', 'فون نمبر تبدیل کریں'),
                 null,
               ),
+              _item(
+                context,
+                Iconsax.lock,
+                AppCopy.text(
+                  'Reset email password',
+                  'ای میل کا پاس ورڈ دوبارہ ترتیب دیں',
+                ),
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const PasswordRecoveryScreen(),
+                  ),
+                ),
+              ),
             ]),
             _group(context, AppCopy.text('Preferences', 'ترجیحات'), [
               _item(
@@ -80,7 +106,7 @@ class SettingsScreen extends StatelessWidget {
                 context,
                 Iconsax.notification,
                 AppCopy.text('Notifications', 'اطلاعات'),
-                null,
+                () => _information(context, AppInformation.notifications),
               ),
             ]),
             _group(context, AppCopy.text('Support', 'مدد'), [
@@ -88,13 +114,13 @@ class SettingsScreen extends StatelessWidget {
                 context,
                 Iconsax.message_question,
                 AppCopy.text('Help', 'مدد'),
-                null,
+                () => _information(context, AppInformation.help),
               ),
               _item(
                 context,
                 Iconsax.info_circle,
                 AppCopy.text('About AgriWatch', 'ایگری واچ کے بارے میں'),
-                null,
+                () => _information(context, AppInformation.about),
               ),
             ]),
             _group(context, AppCopy.text('Session', 'سیشن'), [
@@ -111,23 +137,47 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
+  void _information(BuildContext context, AppInformation section) {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => AppInformationScreen(section: section)),
+    );
+  }
+
   Widget _group(BuildContext context, String title, List<Widget> children) =>
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.only(top: 14, bottom: 6),
-            child: Text(
-              title.toUpperCase(),
-              style: const TextStyle(
-                color: AppDesign.muted,
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.6,
+            padding: const EdgeInsets.only(top: 18, bottom: 8),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                title.toUpperCase(),
+                style: const TextStyle(
+                  color: AppDesign.muted,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.6,
+                ),
               ),
             ),
           ),
-          ...children,
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(AppDesign.radius),
+              border: Border.all(color: AppDesign.border),
+            ),
+            child: Column(
+              children: [
+                for (var index = 0; index < children.length; index++) ...[
+                  if (index > 0)
+                    const Divider(height: 1, indent: 58, endIndent: 12),
+                  children[index],
+                ],
+              ],
+            ),
+          ),
         ],
       );
 
@@ -137,8 +187,18 @@ class SettingsScreen extends StatelessWidget {
     String title,
     VoidCallback? onTap,
   ) => ListTile(
-    contentPadding: EdgeInsets.zero,
-    leading: Icon(icon, color: AppDesign.green),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+    minLeadingWidth: 34,
+    minVerticalPadding: 8,
+    leading: Container(
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        color: AppDesign.greenSoft,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Icon(icon, color: AppDesign.greenDark, size: 19),
+    ),
     title: Text(
       title,
       style: const TextStyle(fontWeight: FontWeight.w600, color: AppDesign.ink),
@@ -148,7 +208,11 @@ class SettingsScreen extends StatelessWidget {
             AppCopy.text('Unavailable in this app', 'اس ایپ میں دستیاب نہیں'),
           )
         : null,
-    trailing: const Icon(Icons.chevron_right, color: AppDesign.muted),
+    trailing: Icon(
+      onTap == null ? Iconsax.lock_1 : Icons.chevron_right,
+      color: AppDesign.muted,
+      size: 19,
+    ),
     onTap:
         onTap ??
         () => ScaffoldMessenger.of(context).showSnackBar(
@@ -239,7 +303,7 @@ class SettingsScreen extends StatelessWidget {
   }
 
   Future<void> _signOut(BuildContext context) async {
-    await FirebaseAuthService.instance.signOut();
+    if (!await confirmSignOut(context)) return;
     if (!context.mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const WelcomeScreen()),

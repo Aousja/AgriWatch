@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:agriwatch/core/design/app_icons.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
@@ -39,6 +40,27 @@ class _AdvisoryScreenState extends State<AdvisoryScreen> {
   bool _loading = true;
   bool _recording = false;
   Timer? _recordTimer;
+
+  String _copy(String english, String urdu) => AppCopy.text(english, urdu);
+
+  static const _suggestedQuestions = <(String, String)>[
+    (
+      'What should I check before irrigating?',
+      'آبپاشی سے پہلے مجھے کن باتوں کا جائزہ لینا چاہیے؟',
+    ),
+    (
+      'How can I identify crop stress early?',
+      'فصل پر دباؤ کی ابتدائی علامات کیسے پہچانوں؟',
+    ),
+    (
+      'What information helps diagnose a pest problem?',
+      'کیڑوں کے مسئلے کی تشخیص کے لیے کون سی معلومات مددگار ہیں؟',
+    ),
+    (
+      'How can I use water more carefully?',
+      'میں پانی احتیاط سے کیسے استعمال کر سکتا ہوں؟',
+    ),
+  ];
 
   @override
   void initState() {
@@ -100,6 +122,14 @@ class _AdvisoryScreenState extends State<AdvisoryScreen> {
         _error = error.toString();
         _loading = false;
       });
+    }
+  }
+
+  Future<void> _retry() async {
+    if (_input.text.trim().isNotEmpty || _attachment != null) {
+      await _send();
+    } else {
+      await _loadConversations();
     }
   }
 
@@ -295,21 +325,55 @@ class _AdvisoryScreenState extends State<AdvisoryScreen> {
     final isUser = message['role'] == 'user';
     final sources = _items(message['sources'], 'sources');
     return Align(
-      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+      alignment: isUser
+          ? AlignmentDirectional.centerEnd
+          : AlignmentDirectional.centerStart,
       child: Container(
-        constraints: const BoxConstraints(maxWidth: 340),
-        margin: const EdgeInsets.symmetric(vertical: 6),
-        padding: const EdgeInsets.all(14),
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width * .84,
+        ),
+        margin: const EdgeInsets.symmetric(vertical: 7),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: isUser ? AppDesign.green : Colors.white,
-          borderRadius: BorderRadius.circular(18),
+          color: isUser ? AppDesign.greenDark : Colors.white,
+          border: isUser ? null : Border.all(color: AppDesign.border),
+          borderRadius: BorderRadiusDirectional.only(
+            topStart: const Radius.circular(18),
+            topEnd: const Radius.circular(18),
+            bottomStart: Radius.circular(isUser ? 18 : 5),
+            bottomEnd: Radius.circular(isUser ? 5 : 18),
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (!isUser) ...[
+              Row(
+                children: [
+                  const Icon(
+                    Iconsax.magic_star,
+                    size: 16,
+                    color: AppDesign.greenDark,
+                  ),
+                  const SizedBox(width: 7),
+                  Text(
+                    _copy('Crop Advisor', 'زرعی مشیر'),
+                    style: const TextStyle(
+                      color: AppDesign.greenDark,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+            ],
             if (_content(message).isNotEmpty)
               SelectableText(
                 _content(message),
+                textDirection: _language.startsWith('ur')
+                    ? TextDirection.rtl
+                    : TextDirection.ltr,
                 style: TextStyle(
                   color: isUser ? Colors.white : AppDesign.ink,
                   height: 1.45,
@@ -317,10 +381,16 @@ class _AdvisoryScreenState extends State<AdvisoryScreen> {
               ),
             for (final source in sources)
               if (Uri.tryParse('${source['url'] ?? ''}')?.hasScheme == true)
-                TextButton(
-                  onPressed: () =>
-                      launchUrl(Uri.parse(source['url'].toString())),
-                  child: Text(source['title']?.toString() ?? 'Source'),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: () =>
+                        launchUrl(Uri.parse(source['url'].toString())),
+                    icon: const Icon(Iconsax.link_1, size: 15),
+                    label: Text(
+                      source['title']?.toString() ?? _copy('Source', 'ماخذ'),
+                    ),
+                  ),
                 ),
           ],
         ),
@@ -328,25 +398,153 @@ class _AdvisoryScreenState extends State<AdvisoryScreen> {
     );
   }
 
+  Widget _emptyState() => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 30, 20, 22),
+    child: Column(
+      children: [
+        Container(
+          width: 58,
+          height: 58,
+          decoration: BoxDecoration(
+            color: AppDesign.greenSoft,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: const Icon(Icons.grass, color: AppDesign.greenDark, size: 28),
+        ),
+        const SizedBox(height: 15),
+        Text(
+          _copy(
+            'Practical guidance for your crops.',
+            'آپ کی فصلوں کے لیے عملی رہنمائی۔',
+          ),
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+            color: AppDesign.ink,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 7),
+        Text(
+          _copy(
+            'Share what you are seeing. Answers depend on the details and evidence available to the advisory service.',
+            'اپنی صورتحال بتائیں۔ جواب کا انحصار دی گئی معلومات اور زرعی مشاورتی سروس کے دستیاب شواہد پر ہوگا۔',
+          ),
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: AppDesign.muted, height: 1.5),
+        ),
+        const SizedBox(height: 24),
+        for (final question in _suggestedQuestions)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 9),
+            child: Material(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(AppDesign.radiusSmall),
+              child: InkWell(
+                onTap: _busy
+                    ? null
+                    : () {
+                        _input.text = AppCopy.isUrdu
+                            ? question.$2
+                            : question.$1;
+                        _requestId = null;
+                        _error = null;
+                        _send();
+                      },
+                borderRadius: BorderRadius.circular(AppDesign.radiusSmall),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 52),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 11,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(AppDesign.radiusSmall),
+                    border: Border.all(color: AppDesign.border),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          AppCopy.isUrdu ? question.$2 : question.$1,
+                          style: const TextStyle(
+                            color: AppDesign.ink,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Icon(
+                        AppCopy.isUrdu
+                            ? Iconsax.arrow_left_2
+                            : Iconsax.arrow_right_3,
+                        size: 17,
+                        color: AppDesign.greenDark,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+
+  Widget _errorNotice() => Container(
+    width: double.infinity,
+    margin: const EdgeInsets.fromLTRB(12, 10, 12, 2),
+    padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+    decoration: BoxDecoration(
+      color: AppDesign.clayPale,
+      borderRadius: BorderRadius.circular(AppDesign.radiusSmall),
+      border: Border.all(color: AppDesign.clayPale),
+    ),
+    child: Row(
+      children: [
+        const Icon(Iconsax.warning_2, color: Colors.deepOrange),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            _error!,
+            textDirection: TextDirection.ltr,
+            style: const TextStyle(color: AppDesign.ink),
+          ),
+        ),
+        TextButton(
+          onPressed: _busy ? null : _retry,
+          child: Text(_copy('Retry', 'دوبارہ کوشش کریں')),
+        ),
+        IconButton(
+          tooltip: _copy('Dismiss', 'بند کریں'),
+          onPressed: () => setState(() => _error = null),
+          icon: const Icon(Icons.close, size: 19),
+        ),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Farming Advisory'),
+        title: Text(_copy('Crop Advisor', 'زرعی مشیر')),
         actions: [
           PopupMenuButton<String>(
-            tooltip: 'Answer language',
+            tooltip: _copy('Answer language', 'جواب کی زبان'),
             initialValue: _language,
             onSelected: (value) => setState(() => _language = value),
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'ur', child: Text('Urdu')),
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'ur', child: Text(_copy('Urdu', 'اردو'))),
               PopupMenuItem(value: 'en', child: Text('English')),
-              PopupMenuItem(value: 'ur-Latn', child: Text('Roman Urdu')),
+              PopupMenuItem(
+                value: 'ur-Latn',
+                child: Text(_copy('Roman Urdu', 'رومن اردو')),
+              ),
             ],
             icon: const Icon(Icons.language),
           ),
           IconButton(
-            tooltip: 'New conversation',
+            tooltip: _copy('New conversation', 'نئی گفتگو'),
             onPressed: _newConversation,
             icon: const Icon(Icons.add_comment_outlined),
           ),
@@ -357,7 +555,7 @@ class _AdvisoryScreenState extends State<AdvisoryScreen> {
           child: Column(
             children: [
               ListTile(
-                title: const Text('Conversations'),
+                title: Text(_copy('Conversations', 'گفتگوئیں')),
                 trailing: IconButton(
                   icon: const Icon(Icons.refresh),
                   onPressed: _loadConversations,
@@ -365,7 +563,7 @@ class _AdvisoryScreenState extends State<AdvisoryScreen> {
               ),
               ListTile(
                 leading: const Icon(Icons.add),
-                title: const Text('New conversation'),
+                title: Text(_copy('New conversation', 'نئی گفتگو')),
                 onTap: () {
                   Navigator.pop(context);
                   _newConversation();
@@ -378,10 +576,10 @@ class _AdvisoryScreenState extends State<AdvisoryScreen> {
                     final conversation = _conversations[index];
                     final id = _identifier(conversation);
                     return ListTile(
-                      leading: const Icon(Icons.chat_bubble_outline),
+                      leading: const Icon(Iconsax.messages_1),
                       title: Text(
                         conversation['title']?.toString() ??
-                            'Conversation ${index + 1}',
+                            '${_copy('Conversation', 'گفتگو')} ${index + 1}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -403,38 +601,55 @@ class _AdvisoryScreenState extends State<AdvisoryScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            if (_error != null)
-              MaterialBanner(
-                content: Text(_error!),
-                actions: [
-                  TextButton(
-                    onPressed: () => setState(() => _error = null),
-                    child: const Text('Dismiss'),
-                  ),
-                ],
-              ),
+            if (_error != null) _errorNotice(),
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
                   : _messages.isEmpty
-                  ? const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(28),
-                        child: Text(
-                          'Ask about crops, soil, irrigation, pests, or drought. You can add a photo or a short voice recording.',
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    )
+                  ? _busy
+                        ? Center(
+                            child: Text(
+                              _copy(
+                                'Waiting for the advisory service…',
+                                'زرعی مشاورتی سروس کے جواب کا انتظار ہے…',
+                              ),
+                            ),
+                          )
+                        : _emptyState()
                   : ListView.builder(
                       controller: _scroll,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 12,
                       ),
-                      itemCount: _messages.length,
-                      itemBuilder: (context, index) =>
-                          _message(_messages[index]),
+                      itemCount: _messages.length + (_busy ? 1 : 0),
+                      itemBuilder: (context, index) => index == _messages.length
+                          ? Padding(
+                              padding: const EdgeInsets.all(10),
+                              child: Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Text(
+                                      _copy(
+                                        'Preparing a response…',
+                                        'جواب تیار کیا جا رہا ہے…',
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                          : _message(_messages[index]),
                     ),
             ),
             if (_attachment != null)
@@ -452,7 +667,7 @@ class _AdvisoryScreenState extends State<AdvisoryScreen> {
                     : const Icon(Icons.mic),
                 title: Text(_attachment!.name),
                 trailing: IconButton(
-                  tooltip: 'Remove attachment',
+                  tooltip: _copy('Remove attachment', 'منسلکہ ہٹائیں'),
                   icon: const Icon(Icons.close),
                   onPressed: () => setState(() {
                     _attachment = null;
@@ -461,27 +676,45 @@ class _AdvisoryScreenState extends State<AdvisoryScreen> {
                 ),
               ),
             if (_recording) const Text('Recording… tap the microphone to stop'),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 6, 8, 10),
+            Container(
+              margin: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+              padding: const EdgeInsetsDirectional.fromSTEB(4, 4, 6, 4),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(AppDesign.radius),
+                border: Border.all(color: AppDesign.border),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x10163222),
+                    blurRadius: 12,
+                    offset: Offset(0, 3),
+                  ),
+                ],
+              ),
               child: Row(
                 children: [
                   PopupMenuButton<ImageSource>(
-                    tooltip: 'Attach photo',
-                    icon: const Icon(Icons.add_photo_alternate_outlined),
+                    tooltip: _copy('Attach photo', 'تصویر منسلک کریں'),
+                    icon: const Icon(
+                      Iconsax.gallery_add,
+                      color: AppDesign.greenDark,
+                    ),
                     onSelected: _pickImage,
-                    itemBuilder: (_) => const [
+                    itemBuilder: (_) => [
                       PopupMenuItem(
                         value: ImageSource.camera,
-                        child: Text('Camera'),
+                        child: Text(_copy('Camera', 'کیمرہ')),
                       ),
                       PopupMenuItem(
                         value: ImageSource.gallery,
-                        child: Text('Gallery'),
+                        child: Text(_copy('Gallery', 'گیلری')),
                       ),
                     ],
                   ),
                   IconButton(
-                    tooltip: _recording ? 'Stop recording' : 'Record question',
+                    tooltip: _recording
+                        ? _copy('Stop recording', 'ریکارڈنگ روکیں')
+                        : _copy('Record question', 'سوال ریکارڈ کریں'),
                     onPressed: _busy ? null : _toggleRecording,
                     icon: Icon(_recording ? Icons.stop_circle : Icons.mic_none),
                     color: _recording ? Colors.red : null,
@@ -489,18 +722,28 @@ class _AdvisoryScreenState extends State<AdvisoryScreen> {
                   Expanded(
                     child: TextField(
                       controller: _input,
+                      textDirection: AppCopy.isUrdu
+                          ? TextDirection.rtl
+                          : TextDirection.ltr,
                       minLines: 1,
                       maxLines: 4,
                       maxLength: 4000,
                       onChanged: (_) => _requestId = null,
-                      decoration: const InputDecoration(
-                        hintText: 'Ask a farming question',
+                      decoration: InputDecoration(
+                        hintText: _copy(
+                          'Ask a farming question',
+                          'زرعی سوال پوچھیں',
+                        ),
                         counterText: '',
+                        filled: false,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
                       ),
                     ),
                   ),
                   IconButton.filled(
-                    tooltip: 'Send question',
+                    tooltip: _copy('Send question', 'سوال بھیجیں'),
                     onPressed: _busy || _recording ? null : _send,
                     icon: _busy
                         ? const SizedBox(
@@ -508,7 +751,7 @@ class _AdvisoryScreenState extends State<AdvisoryScreen> {
                             height: 18,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Icon(Icons.send),
+                        : const Icon(Iconsax.send_1),
                   ),
                 ],
               ),

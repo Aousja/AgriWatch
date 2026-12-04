@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/design/app_design.dart';
+import '../../../core/design/unsaved_changes_guard.dart';
 import '../../../core/design/workflow_copy.dart';
 import '../models/user_profile.dart';
 import '../services/user_profile_service.dart';
@@ -115,6 +116,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     String label,
     TextEditingController controller, {
     TextInputType? keyboard,
+    TextDirection? textDirection,
     String? Function(String?)? validator,
   }) => Padding(
     padding: const EdgeInsets.only(bottom: 18),
@@ -123,14 +125,21 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
       controller: controller,
       enabled: !_saving,
       keyboardType: keyboard,
+      textDirection: textDirection,
       decoration: InputDecoration(labelText: WorkflowCopy.text(label)),
       validator: validator,
     ),
   );
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !_saving,
+  Widget build(BuildContext context) => UnsavedChangesGuard(
+    busy: _saving,
+    hasChanges: () =>
+        _name.text != (widget.profile.name ?? '') ||
+        _district.text != (widget.profile.district ?? '') ||
+        _phone.text != (widget.profile.phoneNumber ?? '') ||
+        _email.text != (widget.profile.email ?? '') ||
+        _photo.text != (widget.profile.photoUrl ?? ''),
     child: Scaffold(
       appBar: AppBar(title: Text(WorkflowCopy.text('Edit profile'))),
       body: Form(
@@ -138,6 +147,22 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         child: ListView(
           padding: AppDesign.pagePadding.copyWith(top: 20, bottom: 28),
           children: [
+            Text(
+              WorkflowCopy.text('Update your personal information.'),
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                color: AppDesign.ink,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              WorkflowCopy.text(
+                'Your account role is managed through verified access.',
+              ),
+              style: const TextStyle(color: AppDesign.muted, height: 1.45),
+            ),
+            const SizedBox(height: 20),
+            _sectionLabel('Personal information'),
             _field(
               'profile-name',
               'Full Name',
@@ -160,6 +185,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
               'Contact phone',
               _phone,
               keyboard: TextInputType.phone,
+              textDirection: TextDirection.ltr,
               validator: (value) =>
                   value!.trim().isNotEmpty &&
                       !RegExp(r'^\+?[0-9 ()-]{7,20}$').hasMatch(value.trim())
@@ -171,6 +197,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
               'Contact email',
               _email,
               keyboard: TextInputType.emailAddress,
+              textDirection: TextDirection.ltr,
               validator: (value) =>
                   value!.trim().isNotEmpty &&
                       !RegExp(
@@ -184,6 +211,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
               'Profile photo URL (optional)',
               _photo,
               keyboard: TextInputType.url,
+              textDirection: TextDirection.ltr,
               validator: (value) {
                 if (value!.trim().isEmpty) return null;
                 final uri = Uri.tryParse(value.trim());
@@ -198,6 +226,8 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
               ),
               style: const TextStyle(color: AppDesign.muted),
             ),
+            const SizedBox(height: 16),
+            _managedAccountCard(),
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
@@ -225,6 +255,43 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
           ],
         ),
       ),
+    ),
+  );
+
+  Widget _sectionLabel(String label) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Text(
+      WorkflowCopy.text(label).toUpperCase(),
+      style: const TextStyle(
+        color: AppDesign.muted,
+        fontSize: 11,
+        fontWeight: FontWeight.w800,
+        letterSpacing: .6,
+      ),
+    ),
+  );
+
+  Widget _managedAccountCard() => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: AppDesign.greenSoft,
+      borderRadius: BorderRadius.circular(AppDesign.radiusSmall),
+      border: Border.all(color: AppDesign.border),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(Icons.verified_user_outlined, color: AppDesign.greenDark),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            WorkflowCopy.text(
+              'Your verified identity and access role cannot be changed here.',
+            ),
+            style: const TextStyle(color: AppDesign.ink, height: 1.4),
+          ),
+        ),
+      ],
     ),
   );
 }

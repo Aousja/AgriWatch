@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:iconsax/iconsax.dart';
+import 'package:agriwatch/core/design/app_icons.dart';
 import '../../../core/design/app_design.dart';
 
 class EvidenceUploadCard extends StatelessWidget {

@@ -6,6 +6,11 @@ class WorkflowCopy {
       AppCopy.isUrdu ? (_urdu[english] ?? english) : english;
 
   static const _urdu = {
+    'My Reports': 'میری رپورٹس',
+    'Photos': 'تصاویر',
+    'Optional photos': 'اختیاری تصاویر',
+    'Photo uploads are not supported by the current report service. Continue without photos.':
+        'موجودہ رپورٹ سروس تصاویر اپ لوڈ نہیں کرتی۔ تصاویر کے بغیر جاری رکھیں۔',
     'Retry': 'دوبارہ کوشش کریں',
     'Profile unavailable': 'پروفائل دستیاب نہیں',
     'We could not load your profile. Check your connection and retry.':
@@ -21,6 +26,32 @@ class WorkflowCopy {
     'Unable to save profile. Your entries are kept. Please retry.':
         'پروفائل محفوظ نہیں ہو سکا۔ آپ کی درج کردہ معلومات برقرار ہیں۔ دوبارہ کوشش کریں۔',
     'Continue': 'جاری رکھیں',
+    'Back': 'واپس',
+    'Previous step': 'پچھلا مرحلہ',
+    'Location': 'مقام',
+    'Details': 'تفصیلات',
+    'Review': 'جائزہ',
+    'What would you like us to review?': 'آپ کس مسئلے کا جائزہ چاہتے ہیں؟',
+    'Where is it happening?': 'یہ کہاں ہو رہا ہے؟',
+    'Tell us what you are seeing.': 'بتائیں کہ آپ کیا دیکھ رہے ہیں۔',
+    'Review your report': 'اپنی رپورٹ کا جائزہ لیں',
+    'Choose the category that best describes the local situation.':
+        'مقامی صورتحال کے لیے موزوں قسم منتخب کریں۔',
+    'Use your saved district. You can update it in your profile.':
+        'اپنا محفوظ شدہ ضلع استعمال کریں۔ آپ اسے پروفائل میں تبدیل کر سکتے ہیں۔',
+    'A clear description helps the review team understand the situation.':
+        'واضح تفصیل جائزہ ٹیم کو صورتحال سمجھنے میں مدد دیتی ہے۔',
+    'Check these details before submitting your report.':
+        'رپورٹ جمع کرنے سے پہلے ان تفصیلات کو دیکھ لیں۔',
+    'Select a category to continue.':
+        'جاری رکھنے کے لیے رپورٹ کی قسم منتخب کریں۔',
+    'Edit details': 'تفصیلات میں ترمیم کریں',
+    'Filter reports': 'رپورٹس فلٹر کریں',
+    'Filter by district': 'ضلع کے مطابق فلٹر کریں',
+    'Choose date range': 'تاریخ کی حد منتخب کریں',
+    'Clear date range': 'تاریخ کی حد صاف کریں',
+    'Reset filters': 'فلٹرز دوبارہ ترتیب دیں',
+    'Apply filters': 'فلٹرز لاگو کریں',
     'Edit profile': 'پروفائل میں ترمیم کریں',
     'Full Name': 'پورا نام',
     'District (optional)': 'ضلع (اختیاری)',
@@ -47,6 +78,8 @@ class WorkflowCopy {
         'اپنے علاقے میں خشک سالی کی صورتحال رپورٹ کریں۔ نئی رپورٹس ایگری واچ ایڈمن کے جائزے کے لیے جمع ہوتی ہیں۔',
     'Routine farming advice is not available in this mobile app. Use this form for drought situations.':
         'اس موبائل ایپ میں معمول کے زرعی مشورے دستیاب نہیں۔ یہ فارم خشک سالی کی صورتحال کے لیے استعمال کریں۔',
+    'Use Farming advisory on Home for farming questions. Use this form for drought situations.':
+        'زرعی سوالات کے لیے ہوم پر زرعی مشورہ کھولیں۔ یہ فارم خشک سالی کی صورتحال کے لیے استعمال کریں۔',
     'DISTRICT': 'ضلع',
     'DROUGHT REPORT CATEGORY': 'خشک سالی کی رپورٹ کی قسم',
     'Select a category': 'رپورٹ کی قسم منتخب کریں',

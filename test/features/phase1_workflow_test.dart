@@ -103,6 +103,16 @@ Future<void> tapVisible(
   await tester.pumpAndSettle();
   await tester.tap(finder);
   await tester.pump();
+  if (find.text('Optional photos').evaluate().isNotEmpty ||
+      find.text('اختیاری تصاویر').evaluate().isNotEmpty) {
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('submit-report')),
+      160,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byKey(const ValueKey('submit-report')));
+    await tester.pump();
+  }
 }
 
 void main() {
@@ -360,10 +370,7 @@ void main() {
       ),
     );
     await tapVisible(tester, find.text(droughtReportCategories.first));
-    await tester.enterText(
-      find.byKey(const ValueKey('report-description')),
-      'My report draft stays here.',
-    );
+    await tapVisible(tester, find.byKey(const ValueKey('submit-report')));
     await tapVisible(
       tester,
       find.byKey(const ValueKey('edit-report-district')),
@@ -377,7 +384,7 @@ void main() {
     await tapVisible(tester, find.byKey(const ValueKey('save-profile')));
     await tester.pumpAndSettle();
     expect(changes, {'district': 'Tharparkar'});
-    expect(find.text('My report draft stays here.'), findsOneWidget);
+    expect(repository.submits, 0);
     await tester.scrollUntilVisible(
       find.text('Tharparkar'),
       -200,
@@ -385,10 +392,13 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Tharparkar'), findsOneWidget);
-    final chip = tester.widget<ChoiceChip>(
-      find.widgetWithText(ChoiceChip, droughtReportCategories.first),
+    await tapVisible(tester, find.byKey(const ValueKey('submit-report')));
+    await tester.enterText(
+      find.byKey(const ValueKey('report-description')),
+      'My report draft stays here.',
     );
-    expect(chip.selected, isTrue);
+    await tapVisible(tester, find.byKey(const ValueKey('submit-report')));
+    expect(find.text('My report draft stays here.'), findsOneWidget);
     expect(repository.submits, 0);
   });
 
@@ -405,10 +415,13 @@ void main() {
         ),
       );
       await tapVisible(tester, find.text(droughtReportCategories.first));
+      await tapVisible(tester, find.byKey(const ValueKey('submit-report')));
+      await tapVisible(tester, find.byKey(const ValueKey('submit-report')));
       await tester.enterText(
         find.byKey(const ValueKey('report-description')),
         'Water shortage across our farms.',
       );
+      await tapVisible(tester, find.byKey(const ValueKey('submit-report')));
       await tapVisible(tester, find.byKey(const ValueKey('submit-report')));
       await tester.tap(find.byKey(const ValueKey('submit-report')));
       await tester.pump();
@@ -453,10 +466,13 @@ void main() {
       await tapVisible(tester, find.text('Report Drought Situation'));
       await tester.pumpAndSettle();
       await tapVisible(tester, find.text(droughtReportCategories.first));
+      await tapVisible(tester, find.byKey(const ValueKey('submit-report')));
+      await tapVisible(tester, find.byKey(const ValueKey('submit-report')));
       await tester.enterText(
         find.byKey(const ValueKey('report-description')),
         'Water shortage across our farms.',
       );
+      await tapVisible(tester, find.byKey(const ValueKey('submit-report')));
       await tapVisible(tester, find.byKey(const ValueKey('submit-report')));
       final submitted = report('NEW');
       repository.rows = [submitted, ...repository.rows];
@@ -501,6 +517,8 @@ void main() {
       await tester.tap(find.byTooltip('Filter'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Resolved').last);
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.text('Apply filters'));
       await tester.pumpAndSettle();
       expect(find.text('No matching reports'), findsOneWidget);
       await tapVisible(tester, find.text('Clear search and filters'));
@@ -558,11 +576,19 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         await tester.pumpWidget(app(const AlertsScreen()));
         await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.text(
+            language == 'en'
+                ? 'Live alerts unavailable'
+                : 'براہ راست انتباہات دستیاب نہیں',
+          ),
+          160,
+        );
         expect(
           find.text(
             language == 'en'
                 ? 'Live alerts unavailable'
-                : 'لائیو انتباہات دستیاب نہیں',
+                : 'براہ راست انتباہات دستیاب نہیں',
           ),
           findsOneWidget,
         );
@@ -580,11 +606,18 @@ void main() {
           tester,
           find.text(WorkflowCopy.text(droughtReportCategories.first)),
         );
+        await tapVisible(tester, find.byKey(const ValueKey('submit-report')));
+        await tapVisible(tester, find.byKey(const ValueKey('submit-report')));
         await tester.enterText(
           find.byKey(const ValueKey('report-description')),
           'محفوظ رپورٹ کی تفصیل',
         );
-        await tester.ensureVisible(find.byKey(const ValueKey('submit-report')));
+        await tapVisible(tester, find.byKey(const ValueKey('submit-report')));
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('submit-report')),
+          160,
+          scrollable: find.byType(Scrollable).first,
+        );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(find.text(WorkflowCopy.text('Submit report')), findsOneWidget);

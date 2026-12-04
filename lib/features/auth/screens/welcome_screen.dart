@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:iconsax/iconsax.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../../core/design/app_colors.dart';
+import '../../../core/design/app_typography.dart';
 import '../../../core/services/local_storage_service.dart';
+import '../widgets/welcome_atlas.dart';
 import 'phone_screen.dart';
+import '../../explore/explore_screen.dart';
 
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
@@ -13,41 +17,55 @@ class WelcomeScreen extends StatefulWidget {
 
 class _WelcomeScreenState extends State<WelcomeScreen>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
+  late final AnimationController _entrance;
   late final Animation<double> _fade;
   late final Animation<Offset> _slide;
-  bool? _isReturningUser;
 
   bool get _isUrdu => LocalStorageService.getLanguage() == 'ur';
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
+    _entrance = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 500),
+      duration: const Duration(milliseconds: 350),
     );
-    _fade = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
+    _fade = CurvedAnimation(parent: _entrance, curve: Curves.easeOut);
     _slide = Tween<Offset>(
-      begin: const Offset(0, 0.06),
+      begin: const Offset(0, 0.012),
       end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
-    _controller.forward();
+    ).animate(CurvedAnimation(parent: _entrance, curve: Curves.easeOut));
+    _entrance.forward();
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _entrance.dispose();
     super.dispose();
   }
 
-  void _continue() {
-    if (_isReturningUser == null) return;
+  Future<void> _toggleLanguage() async {
+    await LocalStorageService.setLanguage(_isUrdu ? 'en' : 'ur');
+    if (mounted) setState(() {});
+  }
+
+  void _openAuth({required bool returning}) {
     Navigator.push(
       context,
+      MaterialPageRoute<void>(
+        builder: (_) => PhoneScreen(mode: returning ? 'signIn' : 'signUp'),
+      ),
+    );
+  }
+
+  void _showPublicExploreNotice() {
+    Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => PhoneScreen(
-          mode: _isReturningUser! ? 'signIn' : 'signUp',
+        builder: (_) => Scaffold(
+          appBar: AppBar(
+            title: Text(_isUrdu ? 'عوامی نقشہ' : 'Public Explore'),
+          ),
+          body: const ExploreScreen(),
         ),
       ),
     );
@@ -55,175 +73,398 @@ class _WelcomeScreenState extends State<WelcomeScreen>
 
   @override
   Widget build(BuildContext context) {
-    const green = Color(0xFF2E7D32);
+    final isUrdu = _isUrdu;
+    final textDirection = isUrdu ? TextDirection.rtl : TextDirection.ltr;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.paper,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
-          child: Column(
+        child: FadeTransition(
+          opacity: _fade,
+          child: SlideTransition(
+            position: _slide,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(24, 26, 24, 22),
+              child: Directionality(
+                textDirection: textDirection,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _WelcomeTopBar(
+                      isUrdu: isUrdu,
+                      onLanguageTap: _toggleLanguage,
+                    ),
+                    const SizedBox(height: 6),
+                    const _AtlasBleed(),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isUrdu
+                                ? 'پاکستان کے لیے مقامی معلومات'
+                                : 'LOCAL INSIGHT FOR PAKISTAN',
+                            textAlign: isUrdu
+                                ? TextAlign.right
+                                : TextAlign.left,
+                            style:
+                                (isUrdu
+                                        ? AppTypography.urduFieldLabel
+                                        : AppTypography.eyebrow)
+                                    .copyWith(
+                                      color: AppColors.green,
+                                      letterSpacing: isUrdu ? 0 : 1.6,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                          ),
+                          const SizedBox(height: 9),
+                          Text(
+                            isUrdu
+                                ? 'اپنی زمین کو سمجھیں۔ اہم چیزوں کی حفاظت کریں۔'
+                                : 'Understand your land.\nProtect what matters.',
+                            textAlign: isUrdu
+                                ? TextAlign.right
+                                : TextAlign.left,
+                            style:
+                                (isUrdu
+                                        ? AppTypography.urduHeroTitle
+                                        : AppTypography.heroTitle)
+                                    .copyWith(color: AppColors.ink),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            isUrdu
+                                ? 'خشک سالی کی صورتحال، مقامی انتباہات اور بروقت زرعی رہنمائی—سادہ اور قابل اعتماد۔'
+                                : 'Drought conditions, local alerts and timely farm guidance—made clear and dependable.',
+                            textAlign: isUrdu
+                                ? TextAlign.right
+                                : TextAlign.left,
+                            style:
+                                (isUrdu
+                                        ? AppTypography.urdu
+                                        : AppTypography.bodyCopy)
+                                    .copyWith(color: AppColors.inkSoft),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    _ActionLabel(
+                      isUrdu: isUrdu,
+                      text: isUrdu
+                          ? 'AgriWatch پر نئے ہیں؟'
+                          : 'New to AgriWatch?',
+                    ),
+                    const SizedBox(height: 8),
+                    _WelcomeButton(
+                      isUrdu: isUrdu,
+                      label: isUrdu ? 'اکاؤنٹ بنائیں' : 'Create an account',
+                      onPressed: () => _openAuth(returning: false),
+                    ),
+                    const SizedBox(height: 3),
+                    _ActionLabel(
+                      isUrdu: isUrdu,
+                      text: isUrdu
+                          ? 'پہلے سے اکاؤنٹ موجود ہے؟'
+                          : 'Already have an account?',
+                    ),
+                    const SizedBox(height: 8),
+                    _WelcomeButton(
+                      isUrdu: isUrdu,
+                      secondary: true,
+                      label: isUrdu ? 'سائن اِن کریں' : 'Sign in',
+                      onPressed: () => _openAuth(returning: true),
+                    ),
+                    const SizedBox(height: 1),
+                    _PublicExploreLink(
+                      isUrdu: isUrdu,
+                      onPressed: _showPublicExploreNotice,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WelcomeTopBar extends StatelessWidget {
+  const _WelcomeTopBar({required this.isUrdu, required this.onLanguageTap});
+
+  final bool isUrdu;
+  final VoidCallback onLanguageTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: SizedBox(
+        height: isUrdu ? 60 : 48,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Row(
+                children: [
+                  Image.asset(
+                    'assets/images/Agriwatch logo.png',
+                    width: 32,
+                    height: 32,
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      'AgriWatch',
+                      textDirection: TextDirection.ltr,
+                      style: AppTypography.title.copyWith(
+                        fontSize: 20,
+                        color: AppColors.greenDark,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.72),
+                border: Border.all(color: AppColors.line),
+                borderRadius: BorderRadius.circular(99),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _LanguageOption(
+                    label: 'EN',
+                    selected: !isUrdu,
+                    onTap: isUrdu ? onLanguageTap : null,
+                  ),
+                  _LanguageOption(
+                    label: '\u{0627}\u{0631}\u{062F}\u{0648}',
+                    selected: isUrdu,
+                    isUrdu: true,
+                    onTap: isUrdu ? null : onLanguageTap,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LanguageOption extends StatelessWidget {
+  const _LanguageOption({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.isUrdu = false,
+  });
+  final String label;
+  final bool selected;
+  final bool isUrdu;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: selected ? AppColors.green : Colors.transparent,
+    borderRadius: BorderRadius.circular(99),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(99),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        child: Text(
+          label,
+          style: (isUrdu ? AppTypography.urduButton : AppTypography.button)
+              .copyWith(
+                color: selected ? Colors.white : AppColors.inkSoft,
+                fontSize: 12,
+              ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _WelcomeIcon extends StatelessWidget {
+  const _WelcomeIcon({
+    required this.drawing,
+    required this.color,
+    this.size = 20,
+  });
+
+  final String drawing;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final stroke = color
+        .toARGB32()
+        .toRadixString(16)
+        .padLeft(8, '0')
+        .substring(2);
+    return SvgPicture.string(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#$stroke" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">$drawing</svg>',
+      width: size,
+      height: size,
+    );
+  }
+}
+
+class _AtlasBleed extends StatelessWidget {
+  const _AtlasBleed();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 220,
+      margin: const EdgeInsets.only(bottom: 3),
+      child: const WelcomeAtlas(),
+    );
+  }
+}
+
+class _ActionLabel extends StatelessWidget {
+  const _ActionLabel({required this.isUrdu, required this.text});
+
+  final bool isUrdu;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      textAlign: isUrdu ? TextAlign.right : TextAlign.left,
+      style: (isUrdu ? AppTypography.urduFieldLabel : AppTypography.fieldLabel)
+          .copyWith(color: AppColors.inkSoft, fontSize: 10),
+    );
+  }
+}
+
+class _WelcomeButton extends StatelessWidget {
+  const _WelcomeButton({
+    required this.isUrdu,
+    required this.label,
+    required this.onPressed,
+    this.secondary = false,
+  });
+
+  final bool isUrdu;
+  final String label;
+  final VoidCallback onPressed;
+  final bool secondary;
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground = secondary ? AppColors.ink : Colors.white;
+    return SizedBox(
+      height: 54,
+      width: double.infinity,
+      child: Material(
+        color: secondary
+            ? Colors.white.withValues(alpha: 0.75)
+            : AppColors.green,
+        elevation: secondary ? 0 : 5,
+        shadowColor: const Color(0x33226B52),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: secondary
+              ? const BorderSide(color: AppColors.line)
+              : BorderSide.none,
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onPressed,
+          child: Stack(
+            alignment: Alignment.center,
             children: [
-              Image.asset(
-                'assets/images/Agriwatch logo.png',
-                width: 118,
-              ),
-              const SizedBox(height: 18),
-              FadeTransition(
-                opacity: _fade,
-                child: Column(
-                  children: [
-                    Text(
-                      _isUrdu ? 'AgriWatch میں خوش آمدید' : 'Welcome to AgriWatch',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF17351D),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      _isUrdu
-                          ? 'بہتر کاشت اور محفوظ معاشروں کے لیے ذہین معلومات۔'
-                          : 'Smart insights for healthier farming and safer communities.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 15,
-                        height: 1.4,
-                        color: Colors.grey.shade700,
-                      ),
-                    ),
-                  ],
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 48),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style:
+                      (isUrdu ? AppTypography.urduButton : AppTypography.button)
+                          .copyWith(color: foreground),
                 ),
               ),
-              const SizedBox(height: 30),
-              SlideTransition(
-                position: _slide,
-                child: Column(
-                  children: [
-                    Align(
-                      alignment: _isUrdu
-                          ? Alignment.centerRight
-                          : Alignment.centerLeft,
-                      child: Text(
-                        _isUrdu
-                            ? 'کیا آپ نے پہلے AgriWatch استعمال کیا ہے؟'
-                            : 'Have you used AgriWatch before?',
-                        textAlign: _isUrdu ? TextAlign.right : TextAlign.left,
-                        style: const TextStyle(
-                          fontSize: 19,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    _journeyChoice(
-                      isReturningUser: true,
-                      icon: Iconsax.login,
-                      title: _isUrdu
-                          ? 'میرا اکاؤنٹ پہلے سے موجود ہے'
-                          : 'I already have an account',
-                      subtitle: _isUrdu
-                          ? 'جاری رکھنے کے لیے سائن اِن کریں'
-                          : 'Sign in to continue',
-                    ),
-                    const SizedBox(height: 12),
-                    _journeyChoice(
-                      isReturningUser: false,
-                      icon: Iconsax.user_add,
-                      title: _isUrdu
-                          ? 'میں AgriWatch کے لیے نیا ہوں'
-                          : "I'm new to AgriWatch",
-                      subtitle: _isUrdu ? 'اپنا اکاؤنٹ بنائیں' : 'Create my account',
-                    ),
-                    const SizedBox(height: 20),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 56,
-                      child: ElevatedButton.icon(
-                        onPressed: _isReturningUser == null ? null : _continue,
-                        icon: const Icon(Iconsax.arrow_right),
-                        label: Text(
-                          _isUrdu ? 'جاری رکھیں' : 'Continue',
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: green,
-                          foregroundColor: Colors.white,
-                          disabledBackgroundColor: Colors.grey.shade300,
-                          disabledForegroundColor: Colors.grey.shade600,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+              if (!secondary)
+                PositionedDirectional(
+                  end: 18,
+                  child: _WelcomeIcon(
+                    drawing: isUrdu
+                        ? '<path d="M19 12H5M10 7l-5 5 5 5"/>'
+                        : '<path d="M5 12h14M14 7l5 5-5 5"/>',
+                    size: 20,
+                    color: Colors.white,
+                  ),
                 ),
-              ),
             ],
           ),
         ),
       ),
     );
   }
+}
 
-  Widget _journeyChoice({
-    required bool isReturningUser,
-    required IconData icon,
-    required String title,
-    required String subtitle,
-  }) {
-    const green = Color(0xFF2E7D32);
-    final selected = _isReturningUser == isReturningUser;
+class _PublicExploreLink extends StatelessWidget {
+  const _PublicExploreLink({required this.isUrdu, required this.onPressed});
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: () => setState(() => _isReturningUser = isReturningUser),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        width: double.infinity,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: selected ? const Color(0xFFE8F5E9) : Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: selected ? green : const Color(0xFFDCE9DF),
-            width: selected ? 2 : 1,
-          ),
+  final bool isUrdu;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 42,
+      child: TextButton(
+        onPressed: onPressed,
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.ink,
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          alignment: isUrdu ? Alignment.centerRight : Alignment.centerLeft,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         ),
         child: Row(
           children: [
-            Icon(icon, color: green, size: 28),
-            const SizedBox(width: 14),
+            const _WelcomeIcon(
+              drawing:
+                  '<path d="m4 6 5-2 6 2 5-2v14l-5 2-6-2-5 2V6Z"/><path d="M9 4v14M15 6v14"/>',
+              color: AppColors.ink,
+            ),
+            const SizedBox(width: 9),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: TextStyle(color: Colors.grey.shade700),
-                  ),
-                ],
+              child: Text(
+                isUrdu
+                    ? 'بغیر اکاؤنٹ خشک سالی کی معلومات دیکھیں'
+                    : 'Explore public drought information',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style:
+                    (isUrdu
+                            ? AppTypography.urduFieldLabel
+                            : AppTypography.fieldLabel)
+                        .copyWith(fontSize: 11, color: AppColors.ink),
               ),
             ),
-            Icon(
-              selected ? Iconsax.tick_circle : Iconsax.record_circle,
-              color: selected ? green : Colors.grey.shade500,
-              size: 24,
+            const SizedBox(width: 8),
+            _WelcomeIcon(
+              drawing: isUrdu
+                  ? '<path d="m15 18-6-6 6-6"/>'
+                  : '<path d="m9 18 6-6-6-6"/>',
+              color: AppColors.ink,
             ),
           ],
         ),

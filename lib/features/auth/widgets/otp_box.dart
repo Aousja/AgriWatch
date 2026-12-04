@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
+import '../../../core/design/app_design.dart';
+import '../../../core/design/app_colors.dart';
 
 class OTPBox extends StatelessWidget {
   final String value;
   final bool active;
   final bool filled;
+  final bool hasError;
 
   const OTPBox({
     super.key,
     required this.value,
     required this.active,
     required this.filled,
+    this.hasError = false,
   });
 
   @override
@@ -22,29 +26,28 @@ class OTPBox extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
 
-        width: 52,
-        height: 64,
+        height: 53,
 
         decoration: BoxDecoration(
-          color: filled
-              ? const Color(0xffE8F5E9)
-              : Colors.white,
+          color: filled ? AppDesign.greenSoft : Colors.white,
 
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(11),
 
           border: Border.all(
-            color: active
-                ? const Color(0xff2E7D32)
-                : Colors.grey.shade300,
-            width: active ? 2.3 : 1.4,
+            color: hasError
+                ? AppColors.clay
+                : active
+                    ? AppDesign.green
+                    : AppDesign.border,
+            width: active ? 1.5 : 1,
           ),
 
           boxShadow: [
-            if (active)
+            if (active && !hasError)
               BoxShadow(
-                color: Colors.green.withValues(alpha: .18),
-                blurRadius: 14,
-                offset: const Offset(0, 5),
+                color: AppDesign.green.withValues(alpha: .10),
+                blurRadius: 0,
+                spreadRadius: 3,
               ),
           ],
         ),

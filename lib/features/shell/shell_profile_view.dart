@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/design/app_design.dart';
 import '../profile/models/user_profile.dart';
+import 'workspace_loading_screen.dart';
 
 /// Retains the mounted tabs during refresh, but blocks failed profile reads.
 class ShellProfileView extends StatefulWidget {
@@ -46,9 +47,7 @@ class _ShellProfileViewState extends State<ShellProfileView> {
               ),
             ),
           if (waiting && _lastProfile == null)
-            const Center(
-              child: CircularProgressIndicator(color: AppDesign.green),
-            )
+            const WorkspaceLoadingScreen()
           else if (blocked)
             Center(
               child: SingleChildScrollView(

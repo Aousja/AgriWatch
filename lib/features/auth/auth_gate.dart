@@ -1,6 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:iconsax/iconsax.dart';
+import 'package:agriwatch/core/design/app_icons.dart';
 
 import '../shell/app_shell.dart';
 import '../profile/screens/profile_setup_screen.dart';
@@ -8,6 +8,8 @@ import '../profile/services/user_profile_service.dart';
 import 'screens/welcome_screen.dart';
 import '../../core/services/supabase_bridge.dart';
 import '../../core/design/workflow_copy.dart';
+import '../shell/workspace_loading_screen.dart';
+import '../../core/design/app_design.dart';
 
 class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
@@ -91,10 +93,10 @@ class _AuthGateState extends State<AuthGate> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppDesign.canvas,
       body: Center(
         child: _checking
-            ? const CircularProgressIndicator(color: Color(0xFF2E7D32))
+            ? const WorkspaceLoadingScreen()
             : _errorMessage != null
             ? Padding(
                 padding: const EdgeInsets.all(28),

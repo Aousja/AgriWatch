@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
-import 'otp_box.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/design/app_design.dart';
+import 'otp_box.dart';
+
 class OTPInput extends StatefulWidget {
-  final Function(String code) onChanged;
+  final ValueChanged<String> onChanged;
+  final bool hasError;
 
   const OTPInput({
     super.key,
     required this.onChanged,
+    this.hasError = false,
   });
 
   @override
@@ -17,40 +21,30 @@ class OTPInput extends StatefulWidget {
 class _OTPInputState extends State<OTPInput> {
   final TextEditingController _controller = TextEditingController();
   final FocusNode _focusNode = FocusNode();
-
-  String code = "";
+  String code = '';
 
   @override
-void initState() {
-  super.initState();
-
-  _controller.addListener(() {
-    String value = _controller.text.replaceAll(RegExp(r'\D'), '');
-
-    if (value.length > 6) {
-      value = value.substring(0, 6);
-    }
-
-    if (value != code) {
-      setState(() {
-        code = value;
+  void initState() {
+    super.initState();
+    _controller.addListener(_handleChange);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Future<void>.delayed(const Duration(milliseconds: 250), () {
+        if (mounted) _focusNode.requestFocus();
       });
+    });
+  }
 
-      widget.onChanged(code);
-    }
-  });
+  void _handleChange() {
+    final digits = _controller.text.replaceAll(RegExp(r'\D'), '');
+    final value = digits.length > 6 ? digits.substring(0, 6) : digits;
+    if (value == code) return;
+    setState(() => code = value);
+    widget.onChanged(value);
+  }
 
-  /// Automatically open keyboard after screen loads
- WidgetsBinding.instance.addPostFrameCallback((_) {
-  Future.delayed(const Duration(milliseconds: 150), () {
-    if (mounted) {
-      _focusNode.requestFocus();
-    }
-  });
-});
-}
   @override
   void dispose() {
+    _controller.removeListener(_handleChange);
     _controller.dispose();
     _focusNode.dispose();
     super.dispose();
@@ -58,63 +52,66 @@ void initState() {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-  FocusScope.of(context).requestFocus(_focusNode);
-
-  SystemChannels.textInput.invokeMethod('TextInput.show');
-},
-      child: Stack(
-        alignment: Alignment.center,
-
-        children: [
-
-          /// Invisible TextField
-          SizedBox(
-  width: 0,
-  height: 0,
-  child: TextField(
-    controller: _controller,
-    focusNode: _focusNode,
-    keyboardType: TextInputType.number,
-    maxLength: 6,
-    textInputAction: TextInputAction.done,
-    enableSuggestions: false,
-    autocorrect: false,
-    inputFormatters: [
-    FilteringTextInputFormatter.digitsOnly,
-  ],
-    decoration: const InputDecoration(
-      counterText: "",
-      border: InputBorder.none,
-      isCollapsed: true,
-      contentPadding: EdgeInsets.zero,
-    ),
-  ),
-),
-
-
-          /// OTP Boxes
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: List.generate(
-              6,
-              (index) {
-                String value = "";
-
-                if (index < code.length) {
-                  value = code[index];
-                }
-
-                return OTPBox(
-                  value: value,
-                  active: index == code.length,
-                  filled: value.isNotEmpty,
-                );
-              },
+    return Semantics(
+      label: AppCopy.text('Six digit verification code', 'چھ ہندسوں کا تصدیقی کوڈ'),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _focusNode.requestFocus(),
+        child: Stack(
+          children: [
+            Positioned(
+              left: 0,
+              top: 0,
+              child: SizedBox(
+                width: 1,
+                height: 1,
+                child: TextField(
+                  controller: _controller,
+                  focusNode: _focusNode,
+                  keyboardType: TextInputType.number,
+                  textDirection: TextDirection.ltr,
+                  textInputAction: TextInputAction.done,
+                  autofillHints: const [AutofillHints.oneTimeCode],
+                  enableSuggestions: false,
+                  autocorrect: false,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(6),
+                  ],
+                  decoration: const InputDecoration(
+                    border: InputBorder.none,
+                    isCollapsed: true,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              ),
             ),
-          ),
-        ],
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final gap = constraints.maxWidth < 350 ? 6.0 : 7.0;
+                  final width = (constraints.maxWidth - gap * 5) / 6;
+                  return Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: List.generate(6, (index) {
+                      final value = index < code.length ? code[index] : '';
+                      return SizedBox(
+                        width: width,
+                        child: OTPBox(
+                          value: value,
+                          active: !widget.hasError && index == code.length,
+                          filled: value.isNotEmpty,
+                          hasError: widget.hasError,
+                        ),
+                      );
+                    }),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -40,7 +40,7 @@ void main() {
         ),
       );
       expect(requests.length, 1);
-      await tester.tap(find.text('Alerts'));
+      await tester.tap(find.text('Explore'));
       await tester.pump();
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
@@ -92,7 +92,7 @@ void main() {
   );
 
   testWidgets(
-    'Citizen Home has exactly two actions and a passive monitoring notice',
+    'Citizen Home retains advisory and excludes personal farm tools',
     (tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -100,19 +100,11 @@ void main() {
           home: const Scaffold(body: HomeScreen(profile: citizen)),
         ),
       );
-      expect(find.byType(ActionTile), findsNWidgets(2));
-      expect(find.text('Farming Advisory'), findsOneWidget);
-      expect(find.text('Report Drought Situation'), findsOneWidget);
-      expect(find.text('View alerts'), findsNothing);
-      expect(find.byType(CircleAvatar), findsNothing);
-      final notice = find.text(
-        'Local monitoring unavailable. Live data is not connected yet.',
-      );
-      expect(notice, findsOneWidget);
-      expect(
-        find.ancestor(of: notice, matching: find.byType(InkWell)),
-        findsNothing,
-      );
+      await tester.scrollUntilVisible(find.text('Farming advisory'), 180);
+      expect(find.text('Farming advisory'), findsOneWidget);
+      expect(find.text('Farm fields'), findsNothing);
+      expect(find.text('Irrigation planner'), findsNothing);
+      expect(tester.takeException(), isNull);
     },
   );
 

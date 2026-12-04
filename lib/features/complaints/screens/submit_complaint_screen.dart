@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 import '../../../core/design/app_design.dart';
+import '../../../core/design/unsaved_changes_guard.dart';
 import '../models/complaint.dart';
 import '../services/complaint_service.dart';
 import '../widgets/complaint_category_selector.dart';
@@ -34,6 +35,7 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
   ComplaintService get _service =>
       widget.service ?? ComplaintService(profile: _profile);
   String? _category, _crop;
+  int _step = 0;
   bool _loading = false;
   bool _submitted = false;
   String? _error;
@@ -51,10 +53,26 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !_loading,
+  Widget build(BuildContext context) => UnsavedChangesGuard(
+    busy: _loading,
+    hasChanges: () =>
+        !_submitted &&
+        (_category != null || _crop != null || _description.text.isNotEmpty),
     child: Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          tooltip: WorkflowCopy.text(_step == 0 ? 'Back' : 'Previous step'),
+          onPressed: _loading
+              ? null
+              : () {
+                  if (_step > 0) {
+                    setState(() => _step--);
+                  } else {
+                    Navigator.maybePop(context);
+                  }
+                },
+          icon: const Icon(Icons.arrow_back),
+        ),
         title: Text(WorkflowCopy.text('Report Drought Situation')),
       ),
       body: Form(
@@ -62,130 +80,174 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
         child: ListView(
           padding: AppDesign.pagePadding.copyWith(top: 8, bottom: 28),
           children: [
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: AppDesign.greenSoft,
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.agriculture,
-                    color: AppDesign.green,
-                    size: 38,
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'AgriWatch',
-                          style: TextStyle(
-                            color: AppDesign.greenDark,
-                            fontWeight: FontWeight.w900,
-                            fontSize: 18,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          WorkflowCopy.text(
-                            'Report a drought situation affecting your area. AgriWatch admins receive and review every new report.',
-                          ),
-                          style: const TextStyle(
-                            color: AppDesign.muted,
-                            height: 1.35,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 26),
+            _progress(),
+            const SizedBox(height: 20),
             Text(
-              WorkflowCopy.text(
-                'Routine farming advice is not available in this mobile app. Use this form for drought situations.',
+              WorkflowCopy.text(_stepTitle),
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                color: AppDesign.ink,
+                fontWeight: FontWeight.w800,
               ),
-              style: const TextStyle(color: AppDesign.muted, height: 1.35),
             ),
-            const SizedBox(height: 16),
-            _heading('DISTRICT'),
-            _readOnlyDistrict(),
-            TextButton.icon(
-              key: const ValueKey('edit-report-district'),
-              onPressed: _loading || _profile == null ? null : _editDistrict,
-              icon: const Icon(Icons.edit_location_alt_outlined),
-              label: Text(
-                WorkflowCopy.text(
-                  _hasDistrict ? 'Edit district' : 'Add district',
+            const SizedBox(height: 6),
+            Text(
+              WorkflowCopy.text(_stepDescription),
+              style: const TextStyle(color: AppDesign.muted, height: 1.45),
+            ),
+            const SizedBox(height: 20),
+            if (_step == 0) ...[
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: AppDesign.greenSoft,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.agriculture,
+                      color: AppDesign.green,
+                      size: 38,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'AgriWatch',
+                            style: TextStyle(
+                              color: AppDesign.greenDark,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 18,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            WorkflowCopy.text(
+                              'Report a drought situation affecting your area. AgriWatch admins receive and review every new report.',
+                            ),
+                            style: const TextStyle(
+                              color: AppDesign.muted,
+                              height: 1.35,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-            if (!_hasDistrict)
+              const SizedBox(height: 26),
               Text(
                 WorkflowCopy.text(
-                  'Add your district in your profile, then return here. Your report text will be kept.',
+                  'Use Farming advisory on Home for farming questions. Use this form for drought situations.',
                 ),
-                style: const TextStyle(color: AppDesign.muted),
+                style: const TextStyle(color: AppDesign.muted, height: 1.35),
               ),
-            const SizedBox(height: 24),
-            _heading('DROUGHT REPORT CATEGORY'),
-            ComplaintCategorySelector(
-              enabled: !_loading,
-              selected: _category,
-              onSelected: (value) => setState(() => _category = value),
-            ),
-            if (_category == null) _hint('Select a category'),
-            const SizedBox(height: 24),
-            _heading('CROP TYPE (OPTIONAL)'),
-            DropdownButtonFormField<String>(
-              isExpanded: true,
-              initialValue: _crop,
-              decoration: InputDecoration(
-                hintText: WorkflowCopy.text('Choose crop type'),
+              const SizedBox(height: 20),
+              _heading('DROUGHT REPORT CATEGORY'),
+              ComplaintCategorySelector(
+                enabled: !_loading,
+                selected: _category,
+                onSelected: (value) => setState(() => _category = value),
               ),
-              items: ['Wheat', 'Rice', 'Cotton', 'Sugarcane', 'Maize', 'Other']
-                  .map(
-                    (value) => DropdownMenuItem(
-                      value: value,
-                      child: Text(WorkflowCopy.text(value)),
-                    ),
-                  )
-                  .toList(),
-              onChanged: _loading
-                  ? null
-                  : (value) => setState(() => _crop = value),
-            ),
-            const SizedBox(height: 24),
-            _heading('DESCRIBE THE DROUGHT SITUATION'),
-            TextFormField(
-              key: const ValueKey('report-description'),
-              enabled: !_loading,
-              controller: _description,
-              maxLines: 5,
-              minLines: 4,
-              textInputAction: TextInputAction.newline,
-              decoration: InputDecoration(
-                hintText: WorkflowCopy.text(
-                  'Please explain what happened, where it happened, and any relevant details.',
+            ],
+            if (_step == 1) ...[
+              const SizedBox(height: 16),
+              _heading('DISTRICT'),
+              _readOnlyDistrict(),
+              TextButton.icon(
+                key: const ValueKey('edit-report-district'),
+                onPressed: _loading || _profile == null ? null : _editDistrict,
+                icon: const Icon(Icons.edit_location_alt_outlined),
+                label: Text(
+                  WorkflowCopy.text(
+                    _hasDistrict ? 'Edit district' : 'Add district',
+                  ),
                 ),
               ),
-              validator: (value) => value == null || value.trim().length < 10
-                  ? WorkflowCopy.text(
-                      'Please add at least 10 characters of detail.',
-                    )
-                  : null,
-            ),
+              if (!_hasDistrict)
+                Text(
+                  WorkflowCopy.text(
+                    'Add your district in your profile, then return here. Your report text will be kept.',
+                  ),
+                  style: const TextStyle(color: AppDesign.muted),
+                ),
+            ],
+            if (_step == 2) ...[
+              const SizedBox(height: 24),
+              _heading('CROP TYPE (OPTIONAL)'),
+              DropdownButtonFormField<String>(
+                isExpanded: true,
+                initialValue: _crop,
+                decoration: InputDecoration(
+                  hintText: WorkflowCopy.text('Choose crop type'),
+                ),
+                items:
+                    ['Wheat', 'Rice', 'Cotton', 'Sugarcane', 'Maize', 'Other']
+                        .map(
+                          (value) => DropdownMenuItem(
+                            value: value,
+                            child: Text(WorkflowCopy.text(value)),
+                          ),
+                        )
+                        .toList(),
+                onChanged: _loading
+                    ? null
+                    : (value) => setState(() => _crop = value),
+              ),
+              const SizedBox(height: 24),
+              _heading('DESCRIBE THE DROUGHT SITUATION'),
+              TextFormField(
+                key: const ValueKey('report-description'),
+                enabled: !_loading,
+                controller: _description,
+                maxLines: 5,
+                minLines: 4,
+                textInputAction: TextInputAction.newline,
+                decoration: InputDecoration(
+                  hintText: WorkflowCopy.text(
+                    'Please explain what happened, where it happened, and any relevant details.',
+                  ),
+                ),
+                validator: (value) => value == null || value.trim().length < 10
+                    ? WorkflowCopy.text(
+                        'Please add at least 10 characters of detail.',
+                      )
+                    : null,
+              ),
+            ],
+            if (_step == 3) ...[
+              const Icon(
+                Icons.no_photography_outlined,
+                size: 48,
+                color: AppDesign.muted,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                WorkflowCopy.text(
+                  'Photo uploads are not supported by the current report service. Continue without photos.',
+                ),
+              ),
+            ],
+            if (_step == 4) ...[
+              _reviewCard(),
+              const SizedBox(height: 14),
+              Text(
+                WorkflowCopy.text(
+                  'Use Farming advisory on Home for farming questions. Use this form for drought situations.',
+                ),
+                style: const TextStyle(color: AppDesign.muted, height: 1.4),
+              ),
+            ],
             const SizedBox(height: 28),
-            if (_error != null)
+            if (_error != null && _step == 4)
               Padding(
                 padding: const EdgeInsets.only(bottom: 16),
                 child: Text(_error!, style: const TextStyle(color: Colors.red)),
               ),
-            if (_error != null)
+            if (_error != null && _step == 4)
               TextButton(
                 onPressed: _loading
                     ? null
@@ -204,9 +266,11 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
               height: 52,
               child: FilledButton(
                 key: const ValueKey('submit-report'),
-                onPressed: _loading || _submitted || _category == null
+                onPressed: _loading || _submitted
                     ? null
-                    : _submit,
+                    : _step == 4
+                    ? _submit
+                    : _next,
                 child: _loading
                     ? const SizedBox(
                         width: 22,
@@ -216,7 +280,11 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
                           color: Colors.white,
                         ),
                       )
-                    : Text(WorkflowCopy.text('Submit report')),
+                    : Text(
+                        WorkflowCopy.text(
+                          _step == 4 ? 'Submit report' : 'Continue',
+                        ),
+                      ),
               ),
             ),
           ],
@@ -224,6 +292,156 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
       ),
     ),
   );
+
+  String get _stepTitle => switch (_step) {
+    0 => 'What would you like us to review?',
+    1 => 'Where is it happening?',
+    2 => 'Tell us what you are seeing.',
+    3 => 'Optional photos',
+    _ => 'Review your report',
+  };
+
+  String get _stepDescription => switch (_step) {
+    0 => 'Choose the category that best describes the local situation.',
+    1 => 'Use your saved district. You can update it in your profile.',
+    2 => 'A clear description helps the review team understand the situation.',
+    3 =>
+      'Photo uploads are not supported by the current report service. Continue without photos.',
+    _ => 'Check these details before submitting your report.',
+  };
+
+  Widget _progress() {
+    const labels = ['Category', 'Location', 'Details', 'Photos', 'Review'];
+    return Column(
+      children: [
+        Row(
+          children: List.generate(
+            labels.length,
+            (index) => Expanded(
+              child: Container(
+                height: 5,
+                margin: EdgeInsetsDirectional.only(end: index == 4 ? 0 : 5),
+                decoration: BoxDecoration(
+                  color: index <= _step ? AppDesign.green : AppDesign.border,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: labels
+              .asMap()
+              .entries
+              .map(
+                (entry) => Expanded(
+                  child: Text(
+                    WorkflowCopy.text(entry.value),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: entry.key == _step
+                          ? AppDesign.greenDark
+                          : AppDesign.muted,
+                      fontSize: 10,
+                      fontWeight: entry.key == _step
+                          ? FontWeight.w800
+                          : FontWeight.w500,
+                    ),
+                  ),
+                ),
+              )
+              .toList(),
+        ),
+      ],
+    );
+  }
+
+  Widget _reviewCard() => Container(
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(AppDesign.radius),
+      border: Border.all(color: AppDesign.border),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _reviewRow('Category', _category ?? ''),
+        _reviewRow('District', _districtLabel),
+        if (_crop != null) _reviewRow('Crop type', _crop!),
+        _reviewRow('Description', _description.text.trim()),
+        Wrap(
+          spacing: 8,
+          children: [
+            TextButton(
+              onPressed: () => setState(() => _step = 0),
+              child: Text(AppCopy.text('Edit category', 'زمرہ تبدیل کریں')),
+            ),
+            TextButton(
+              onPressed: () => setState(() => _step = 1),
+              child: Text(AppCopy.text('Edit location', 'مقام تبدیل کریں')),
+            ),
+          ],
+        ),
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: TextButton.icon(
+            onPressed: () => setState(() => _step = 2),
+            icon: const Icon(Icons.edit_outlined),
+            label: Text(WorkflowCopy.text('Edit details')),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _reviewRow(String label, String value) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          WorkflowCopy.text(label),
+          style: const TextStyle(color: AppDesign.muted, fontSize: 12),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          style: const TextStyle(
+            color: AppDesign.ink,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    ),
+  );
+
+  void _next() {
+    if (_step == 0 && _category == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(WorkflowCopy.text('Select a category to continue.')),
+        ),
+      );
+      return;
+    }
+    if (_step == 1 && !_hasDistrict) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            WorkflowCopy.text('A district is required for this report.'),
+          ),
+        ),
+      );
+      return;
+    }
+    if (_step == 2 && !_formKey.currentState!.validate()) return;
+    setState(() {
+      _error = null;
+      _step++;
+    });
+  }
 
   Widget _heading(String text) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
@@ -237,14 +455,6 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
       ),
     ),
   );
-  Widget _hint(String text) => Padding(
-    padding: const EdgeInsets.only(top: 6),
-    child: Text(
-      WorkflowCopy.text(text),
-      style: const TextStyle(color: Colors.red, fontSize: 12),
-    ),
-  );
-
   Widget _readOnlyDistrict() => InputDecorator(
     decoration: const InputDecoration(
       prefixIcon: Icon(Icons.location_on_outlined),

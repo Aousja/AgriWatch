@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:iconsax/iconsax.dart';
+import 'package:agriwatch/core/design/app_icons.dart';
 
 import '../../core/design/app_design.dart';
-import '../alerts/alerts_screen.dart';
+import '../explore/explore_screen.dart';
 import '../complaints/complaints_screen.dart';
 import '../home/home_screen.dart';
 import '../profile/models/user_profile.dart';
@@ -139,7 +139,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                 profile: profile,
                 onProfileUpdated: () => _refreshProfile(),
               ),
-              const AlertsScreen(),
+              ExploreScreen(profile: profile),
               ComplaintsScreen(
                 profile: profile,
                 onProfileUpdated: () => _refreshProfile(),
@@ -152,32 +152,53 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             return IndexedStack(index: _selectedIndex, children: pages);
           },
         ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _selectedIndex,
-          onDestinationSelected: (index) =>
-              setState(() => _selectedIndex = index),
-          destinations: [
-            NavigationDestination(
-              icon: const Icon(Iconsax.home_2),
-              selectedIcon: const Icon(Iconsax.home_25),
-              label: AppCopy.text('Home', 'ہوم'),
+        bottomNavigationBar: SafeArea(
+          minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: Container(
+            decoration: BoxDecoration(
+              color: AppDesign.canvas,
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(color: AppDesign.border),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x14000000),
+                  blurRadius: 18,
+                  offset: Offset(0, 5),
+                ),
+              ],
             ),
-            NavigationDestination(
-              icon: const Icon(Iconsax.notification),
-              selectedIcon: const Icon(Iconsax.notification5),
-              label: AppCopy.text('Alerts', 'انتباہات'),
+            clipBehavior: Clip.antiAlias,
+            child: NavigationBar(
+              backgroundColor: AppDesign.canvas,
+              indicatorColor: AppDesign.greenSoft,
+              elevation: 0,
+              selectedIndex: _selectedIndex,
+              onDestinationSelected: (index) =>
+                  setState(() => _selectedIndex = index),
+              destinations: [
+                NavigationDestination(
+                  icon: const Icon(Iconsax.home_2),
+                  selectedIcon: const Icon(Iconsax.home_25),
+                  label: AppCopy.text('Home', 'ہوم'),
+                ),
+                NavigationDestination(
+                  icon: const Icon(Iconsax.map),
+                  selectedIcon: const Icon(Iconsax.map),
+                  label: AppCopy.text('Explore', 'دریافت'),
+                ),
+                NavigationDestination(
+                  icon: const Icon(Iconsax.note_text),
+                  selectedIcon: const Icon(Iconsax.note_215),
+                  label: AppCopy.text('Reports', 'رپورٹس'),
+                ),
+                NavigationDestination(
+                  icon: const Icon(Iconsax.profile_circle),
+                  selectedIcon: const Icon(Iconsax.profile_circle5),
+                  label: AppCopy.text('Profile', 'پروفائل'),
+                ),
+              ],
             ),
-            NavigationDestination(
-              icon: const Icon(Iconsax.note_text),
-              selectedIcon: const Icon(Iconsax.note_215),
-              label: AppCopy.text('Drought reports', 'خشک سالی کی رپورٹس'),
-            ),
-            NavigationDestination(
-              icon: const Icon(Iconsax.profile_circle),
-              selectedIcon: const Icon(Iconsax.profile_circle5),
-              label: AppCopy.text('Profile', 'پروفائل'),
-            ),
-          ],
+          ),
         ),
       ),
     );

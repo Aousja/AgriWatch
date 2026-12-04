@@ -31,6 +31,8 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
   late final ComplaintService _service;
   UserProfile? _profile;
   ComplaintStatus? _status;
+  DateTimeRange? _dateRange;
+  String _districtFilter = '';
   bool get _history => widget.history;
   final _search = TextEditingController();
   late Future<List<Complaint>> _future;
@@ -119,6 +121,15 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
             .where(
               (c) =>
                   (_status == null || c.status == _status) &&
+                  (_districtFilter.isEmpty ||
+                      c.district.toLowerCase().contains(
+                        _districtFilter.toLowerCase(),
+                      )) &&
+                  (_dateRange == null ||
+                      (!c.createdAt.isBefore(_dateRange!.start) &&
+                          !c.createdAt.isAfter(
+                            _dateRange!.end.add(const Duration(days: 1)),
+                          ))) &&
                   (c.ticketId.toLowerCase().contains(query) ||
                       c.title.toLowerCase().contains(query) ||
                       WorkflowCopy.text(c.title).toLowerCase().contains(query)),
@@ -152,13 +163,30 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
                 ),
               ),
               const SizedBox(height: 18),
-              if (_status != null)
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: InputChip(
-                    label: Text(WorkflowCopy.text(_status!.label)),
-                    onDeleted: () => setState(() => _status = null),
-                  ),
+              if (_status != null ||
+                  _dateRange != null ||
+                  _districtFilter.isNotEmpty)
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    if (_status != null)
+                      InputChip(
+                        label: Text(WorkflowCopy.text(_status!.label)),
+                        onDeleted: () => setState(() => _status = null),
+                      ),
+                    if (_districtFilter.isNotEmpty)
+                      InputChip(
+                        label: Text(_districtFilter),
+                        onDeleted: () => setState(() => _districtFilter = ''),
+                      ),
+                    if (_dateRange != null)
+                      InputChip(
+                        label: Text(
+                          '${_date(_dateRange!.start)} – ${_date(_dateRange!.end)}',
+                        ),
+                        onDeleted: () => setState(() => _dateRange = null),
+                      ),
+                  ],
                 ),
               ComplaintSummaryCard(
                 active: active,
@@ -262,40 +290,132 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
   );
 
   Future<void> _filter(BuildContext context) async {
-    final choice = await showModalBottomSheet<int>(
+    var selectedStatus = _status;
+    var selectedRange = _dateRange;
+    var district = _districtFilter;
+    final districtController = TextEditingController(text: district);
+    final applied = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      builder: (sheetContext) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(WorkflowCopy.text('Filter by status')),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, update) => SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              16,
+              20,
+              20 + MediaQuery.viewInsetsOf(context).bottom,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    WorkflowCopy.text('Filter reports'),
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    WorkflowCopy.text('Filter by status'),
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: Text(WorkflowCopy.text('All statuses')),
+                        selected: selectedStatus == null,
+                        onSelected: (_) => update(() => selectedStatus = null),
+                      ),
+                      ...ComplaintStatus.values.map(
+                        (status) => ChoiceChip(
+                          label: Text(WorkflowCopy.text(status.label)),
+                          selected: selectedStatus == status,
+                          onSelected: (_) =>
+                              update(() => selectedStatus = status),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    WorkflowCopy.text('District'),
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: districtController,
+                    decoration: InputDecoration(
+                      hintText: WorkflowCopy.text('Filter by district'),
+                      prefixIcon: const Icon(Icons.location_on_outlined),
+                    ),
+                    onChanged: (value) => district = value.trim(),
+                  ),
+                  const SizedBox(height: 16),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final now = DateTime.now();
+                      final range = await showDateRangePicker(
+                        context: context,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(now.year + 1, now.month, now.day),
+                        initialDateRange: selectedRange,
+                      );
+                      if (range != null) update(() => selectedRange = range);
+                    },
+                    icon: const Icon(Icons.calendar_month_outlined),
+                    label: Text(
+                      selectedRange == null
+                          ? WorkflowCopy.text('Choose date range')
+                          : '${_date(selectedRange!.start)} – ${_date(selectedRange!.end)}',
+                    ),
+                  ),
+                  if (selectedRange != null)
+                    TextButton(
+                      onPressed: () => update(() => selectedRange = null),
+                      child: Text(WorkflowCopy.text('Clear date range')),
+                    ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      TextButton(
+                        onPressed: () {
+                          update(() {
+                            selectedStatus = null;
+                            selectedRange = null;
+                            district = '';
+                            districtController.clear();
+                          });
+                        },
+                        child: Text(WorkflowCopy.text('Reset filters')),
+                      ),
+                      const Spacer(),
+                      FilledButton(
+                        onPressed: () => Navigator.pop(sheetContext, true),
+                        child: Text(WorkflowCopy.text('Apply filters')),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              ListTile(
-                title: Text(WorkflowCopy.text('All statuses')),
-                selected: _status == null,
-                onTap: () => Navigator.pop(sheetContext, -1),
-              ),
-              ...ComplaintStatus.values.map(
-                (status) => ListTile(
-                  title: Text(WorkflowCopy.text(status.label)),
-                  selected: _status == status,
-                  onTap: () => Navigator.pop(sheetContext, status.index),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
     );
-    if (!mounted || choice == null) return;
-    setState(
-      () => _status = choice == -1 ? null : ComplaintStatus.values[choice],
-    );
+    districtController.dispose();
+    if (!mounted || applied != true) return;
+    setState(() {
+      _status = selectedStatus;
+      _dateRange = selectedRange;
+      _districtFilter = district.trim();
+    });
   }
+
+  String _date(DateTime value) =>
+      '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';
 
   void _openSubmit(BuildContext context) {
     Navigator.of(context)
