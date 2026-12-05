@@ -3,12 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:agriwatch/core/design/app_icons.dart';
 
 import '../../../core/design/app_design.dart';
-import '../../auth/screens/linked_sign_in_methods_screen.dart';
 import '../../auth/screens/welcome_screen.dart';
 import '../../auth/widgets/confirm_sign_out.dart';
 import '../../language/language_screen.dart';
 import '../../complaints/screens/complaints_screen.dart';
-import 'access_request_screen.dart';
 import '../models/user_profile.dart';
 import 'settings_screen.dart';
 import 'app_information_screen.dart';
@@ -18,8 +16,16 @@ import '../../../core/design/workflow_copy.dart';
 class ProfileScreen extends StatefulWidget {
   final UserProfile? profile;
   final VoidCallback? onProfileUpdated;
+  final VoidCallback? onOpenFields;
+  final VoidCallback? onOpenIrrigation;
 
-  const ProfileScreen({super.key, this.profile, this.onProfileUpdated});
+  const ProfileScreen({
+    super.key,
+    this.profile,
+    this.onProfileUpdated,
+    this.onOpenFields,
+    this.onOpenIrrigation,
+  });
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -73,9 +79,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     ], fallback: WorkflowCopy.text('Not provided'));
     final role = switch (_profile?.role) {
       'farmer' => 'Farmer',
-      'pdma_officer' => 'PDMA Officer',
-      'admin' => 'Administrator',
-      'ngo' => 'NGO / Organization',
+      'authority' || 'pdma_officer' || 'ngo' => 'Authority / Organization',
+      'admin' => 'Account',
       _ => 'Citizen',
     };
 
@@ -136,6 +141,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                   ),
+                  if (_profile?.role == 'farmer' && widget.onOpenFields != null)
+                    _accountRow(
+                      context,
+                      icon: Iconsax.map,
+                      title: 'My Fields',
+                      onTap: widget.onOpenFields,
+                    ),
+                  if (_profile?.role == 'farmer' &&
+                      widget.onOpenIrrigation != null)
+                    _accountRow(
+                      context,
+                      icon: Iconsax.drop,
+                      title: 'Irrigation Plans',
+                      onTap: widget.onOpenIrrigation,
+                    ),
                 ]),
                 const SizedBox(height: 24),
                 _sectionTitle('Personal Information'),
@@ -167,11 +187,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ),
                     ),
-                  ),
-                  _accountRow(
-                    context,
-                    icon: Iconsax.share,
-                    title: 'Refer a Farmer',
                   ),
                   _accountRow(
                     context,
@@ -538,42 +553,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             title: 'Personal information',
             onTap: _editProfile,
           ),
-          _accountRow(
-            context,
-            icon: Iconsax.call,
-            title: 'Change phone number',
-          ),
-          _accountRow(
-            context,
-            icon: Iconsax.link_2,
-            title: 'Linked Sign-In Methods',
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const LinkedSignInMethodsScreen(),
-              ),
-            ),
-          ),
-          _settingsDivider(),
-          _settingsGroupLabel('Access'),
-          _accountRow(
-            context,
-            icon: Iconsax.refresh,
-            title: 'Refresh account access',
-            onTap: widget.onProfileUpdated,
-          ),
-          _accountRow(
-            context,
-            icon: Iconsax.shield_tick,
-            title: 'Request Officer/Organization Access',
-            onTap: () async {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const AccessRequestScreen()),
-              );
-              widget.onProfileUpdated?.call();
-            },
-          ),
           _settingsDivider(),
           _settingsGroupLabel('Preferences'),
           _accountRow(
@@ -621,10 +600,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _accountRow(
             context,
             icon: Iconsax.setting_2,
-            title: 'Settings',
+            title: 'Account & Security',
             onTap: () => Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => const SettingsScreen()),
+              MaterialPageRoute(
+                builder: (_) => const SettingsScreen(accountOnly: true),
+              ),
             ),
           ),
         ],

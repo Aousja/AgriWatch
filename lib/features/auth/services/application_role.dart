@@ -5,7 +5,7 @@ class ApplicationRole {
   static String? trusted(Map<String, dynamic>? claims) {
     if (claims?['role'] != 'authenticated') return null;
     final role = claims?['agriwatch_role'];
-    return {'pdma_officer', 'ngo', 'admin'}.contains(role)
+    return {'authority', 'pdma_officer', 'ngo', 'admin'}.contains(role)
         ? role as String
         : null;
   }

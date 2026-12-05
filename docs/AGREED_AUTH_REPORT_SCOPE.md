@@ -1,5 +1,7 @@
 # Agreed FYP acceptance scope: Authentication and drought situation reports
 
+> Revision note, 2026-12-04: the owner has superseded the PDMA-only/admin-first product direction with three mobile account types (Farmer, Citizen, Authority / Organization), verified organization membership and category/location routing. See [revised architecture](../AGRIWATCH_SYSTEM_ARCHITECTURE.md#revised-role-decision-2026-12-04) and [routing contract](../AGRIWATCH_REPORTING_WORKFLOW.md#revised-routing-contract-2026-12-04). The text below records the prior implemented acceptance baseline, not a restriction on the new design. Existing complaint records and passing workflows remain protected; new hosted schema and identity changes require review and approval.
+
 This records the revised agreement for presentation and acceptance. Preserve the
 original scope PDF as the historical baseline; assess report completion against
 this agreed revision and include it with the presentation scope documentation.

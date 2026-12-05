@@ -7,6 +7,7 @@ import '../services/complaint_service.dart';
 import '../widgets/complaint_status_badge.dart';
 import '../widgets/complaint_timeline.dart';
 import '../../../core/design/workflow_copy.dart';
+import '../../authority/report_routing_panel.dart';
 
 class ComplaintDetailScreen extends StatefulWidget {
   final String complaintId;
@@ -170,6 +171,8 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
       ),
       const SizedBox(height: 16),
       ComplaintTimeline(events: complaint.timeline),
+      if (const bool.fromEnvironment('ENABLE_AUTHORITY_MEMBERSHIPS'))
+        ReportRoutingPanel(caseId: complaint.id, district: complaint.district),
       const SizedBox(height: 8),
       FilledButton.icon(
         onPressed: null,

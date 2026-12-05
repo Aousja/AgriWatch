@@ -41,6 +41,7 @@ class UserProfile {
 
   static String _roleFromValue(Object? value) => switch (value) {
     'farmer' => 'farmer',
+    'authority' => 'authority',
     'pdma_officer' => 'pdma_officer',
     'ngo' => 'ngo',
     'admin' => 'admin',

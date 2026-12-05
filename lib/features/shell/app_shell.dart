@@ -12,6 +12,7 @@ import '../profile/screens/profile_screen.dart';
 import '../profile/services/user_profile_service.dart';
 import 'shell_profile_view.dart';
 import '../../core/services/local_storage_service.dart';
+import '../authority/authority_workspace.dart';
 
 class AppShell extends StatefulWidget {
   final Future<UserProfile?> Function(bool forceRefresh)? profileLoader;
@@ -23,6 +24,7 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   int _selectedIndex = 0;
+  final _homeKey = GlobalKey<HomeScreenState>();
   late Future<UserProfile?> _profileFuture;
   StreamSubscription<User?>? _sessionSubscription;
   bool _profileLoading = false;
@@ -126,6 +128,25 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    return FutureBuilder<UserProfile?>(
+      future: _profileFuture,
+      builder: (context, snapshot) {
+        final profile = snapshot.data;
+        if (snapshot.connectionState == ConnectionState.done &&
+            profile != null &&
+            {'authority', 'pdma_officer', 'ngo'}.contains(profile.role)) {
+          return AuthorityWorkspace(
+            key: ValueKey(profile.uid),
+            profile: profile,
+            onProfileUpdated: () => _refreshProfile(forceRefresh: true),
+          );
+        }
+        return _personalShell(context);
+      },
+    );
+  }
+
+  Widget _personalShell(BuildContext context) {
     return ValueListenableBuilder<String>(
       valueListenable: LocalStorageService.language,
       builder: (context, language, _) => Scaffold(
@@ -136,6 +157,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           builder: (profile) {
             final pages = [
               HomeScreen(
+                key: _homeKey,
                 profile: profile,
                 onProfileUpdated: () => _refreshProfile(),
               ),
@@ -146,6 +168,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
               ),
               ProfileScreen(
                 profile: profile,
+                onOpenFields: () => _homeKey.currentState?.openFields(),
+                onOpenIrrigation: () => _homeKey.currentState?.openIrrigation(),
                 onProfileUpdated: () => _refreshProfile(forceRefresh: true),
               ),
             ];

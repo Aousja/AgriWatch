@@ -25,10 +25,12 @@ class SupabaseComplaintRepository implements ComplaintRepository {
   final SupabaseClient? clientOverride;
   final FirebaseAuth _auth;
   final LinkedAccountGateway? linkedGatewayOverride;
-  late final LinkedAccountGateway _linkedGateway = linkedGatewayOverride ?? LinkedAccountGateway(
-    currentUid: () => _auth.currentUser?.uid,
-    token: () async => _auth.currentUser?.getIdToken(false),
-  );
+  late final LinkedAccountGateway _linkedGateway =
+      linkedGatewayOverride ??
+      LinkedAccountGateway(
+        currentUid: () => _auth.currentUser?.uid,
+        token: () async => _auth.currentUser?.getIdToken(false),
+      );
 
   SupabaseClient get client {
     if (!SupabaseConfig.isConfigured && clientOverride == null) {
@@ -48,8 +50,10 @@ class SupabaseComplaintRepository implements ComplaintRepository {
     final owner = uid;
     final linked = await _linkedGateway.account();
     if (linked != null) {
-      return (linked['reports'] as List).cast<Map<String, dynamic>>()
-          .map(Complaint.fromSupabase).toList();
+      return (linked['reports'] as List)
+          .cast<Map<String, dynamic>>()
+          .map(Complaint.fromSupabase)
+          .toList();
     }
     late final List<Map<String, dynamic>> rows;
     try {
@@ -102,7 +106,14 @@ class SupabaseComplaintRepository implements ComplaintRepository {
       }
       rethrow;
     }
-    return rows.map((row) => Complaint.fromSupabase(row)).toList();
+    if (uid != owner) throw StateError('The signed-in account changed.');
+    final reports = rows.map((row) => Complaint.fromSupabase(row)).toList();
+    if (kDebugMode) {
+      debugPrint(
+        '[SupabaseComplaint] list SELECT succeeded; count=${reports.length}',
+      );
+    }
+    return reports;
   }
 
   @override
@@ -172,6 +183,15 @@ class SupabaseComplaintRepository implements ComplaintRepository {
         })
         .select()
         .single();
+    if (const bool.fromEnvironment('ENABLE_AUTHORITY_MEMBERSHIPS')) {
+      try {
+        await client.rpc('aw_route_new_report_v1', params: {'case_id': row['id']});
+      } catch (_) {
+        // The complaint is already durable. A routing outage must not turn
+        // receipt into a failed submission and invite a duplicate report.
+        // The owner can retry routing from the extended tracking panel.
+      }
+    }
     return Complaint.fromSupabase(row);
   }
 }

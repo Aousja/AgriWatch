@@ -6,6 +6,9 @@ class WorkflowCopy {
       AppCopy.isUrdu ? (_urdu[english] ?? english) : english;
 
   static const _urdu = {
+    'Account & Security': 'اکاؤنٹ اور سیکیورٹی',
+    'My Fields': 'میرے کھیت',
+    'Irrigation Plans': 'آبپاشی کے منصوبے',
     'My Reports': 'میری رپورٹس',
     'Photos': 'تصاویر',
     'Optional photos': 'اختیاری تصاویر',

@@ -33,6 +33,7 @@ migrate_working_dir/
 /build/
 /coverage/
 /.local/
+/supabase/.temp/
 # Separate ML backend checkout (has its own Git repository).
 /backend/
 /.m08-web-stage/

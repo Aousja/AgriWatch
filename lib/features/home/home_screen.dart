@@ -15,6 +15,7 @@ import '../irrigation/models/irrigation_event.dart';
 import '../irrigation/models/irrigation_routine.dart';
 import '../irrigation/screens/irrigation_screen.dart';
 import '../profile/models/user_profile.dart';
+import '../profile/screens/profile_edit_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final UserProfile? profile;
@@ -43,10 +44,13 @@ class HomeScreen extends StatefulWidget {
   }
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  State<HomeScreen> createState() => HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class HomeScreenState extends State<HomeScreen> {
+  Future<void> openFields() => _openFields(context);
+  Future<void> openIrrigation() => _openIrrigation(context);
+
   final List<FarmField> _fields = [];
   final Map<String, IrrigationRoutine> _irrigationRoutines = {};
   List<IrrigationEvent> _irrigationEvents = [];
@@ -634,9 +638,6 @@ class _HomeScreenState extends State<HomeScreen> {
     required bool isUrdu,
   }) {
     final now = DateTime.now();
-    final roleTitle = profile?.role == 'pdma_officer'
-        ? AppCopy.text('PDMA Officer', 'پی ڈی ایم اے افسر')
-        : AppCopy.text('General Public', 'عام عوام');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -669,11 +670,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    profile?.role == 'farmer'
-                        ? (name == null
-                              ? AppCopy.text('Farmer', 'کسان')
-                              : '$name.')
-                        : roleTitle,
+                    name ?? AppCopy.text('Welcome', 'خوش آمدید'),
                     style:
                         (isUrdu
                                 ? AppTypography.urduHeroTitle
@@ -687,6 +684,21 @@ class _HomeScreenState extends State<HomeScreen> {
             _dateBadge(now),
           ],
         ),
+        if (name == null && profile != null)
+          TextButton.icon(
+            icon: const Icon(Iconsax.user_edit, size: 18),
+            label: Text(
+              AppCopy.text('Complete your profile', 'اپنی پروفائل مکمل کریں'),
+            ),
+            onPressed: () async {
+              final updated = await Navigator.of(context).push<UserProfile>(
+                MaterialPageRoute(
+                  builder: (_) => ProfileEditScreen(profile: profile!),
+                ),
+              );
+              if (mounted && updated != null) widget.onProfileUpdated?.call();
+            },
+          ),
         if (district != null) ...[
           const SizedBox(height: 13),
           Row(

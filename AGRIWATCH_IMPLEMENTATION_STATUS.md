@@ -1,3 +1,51 @@
+# Authority implementation and installed language update - 2026-12-04
+
+Local implementation now includes the Authority workspace, capability/state-gated case actions, membership selection, actual history/notifications, canonical identity binding adapter, staged web RPC adapter, automatic compatible-category routing adapter, and feature-gated reporter organization tracking/replies. The SQL candidate, protected web membership approval/revocation and non-destructive rollback are locally tested. Details and activation limits: [Authority rollout](supabase/proposals/AUTHORITY_ROLLOUT.md). This is not a hosted deployment; existing identity providers, names, roles, complaint and farm ownership remain unchanged.
+
+Configured debug APK installed successfully on Redmi `428a4f1b` using `adb install -r`, without clearing data or uninstalling. Backup: ignored `.local/installed-before-authority-stage.apk`. App opened for manual language verification. Installed APK SHA-256 matches the built artifact: `3f2f325758c66a8fefadad6f21ea0b041c441ef854e006a895b151f82856be95`. New backend activation flag remains off. The installed APK contains the language correction and Authority UI prepared at build time; subsequent local routing/approval additions remain in the reviewed source checkpoint, not a claimed enabled device backend.
+
+Fresh full Flutter suite: 93 passed, 1 skipped. Functions suite: 37 passed. Full Flutter analysis: no issues. Isolated Authority and farmer ownership/persistence database checks passed. App Language still awaits the owner's manual acceptance; the six earlier device PASS results remain the baseline. No push, hosted migration, production test data, identity grant or deployment was performed.
+
+---
+
+# Revised role architecture and typography - 2026-12-04
+
+Latest owner device acceptance: Home, Reports, Profile, Explore, Navigation and Farmer tools PASS. App Language needs typography correction only; the owner confirmed its other behavior works. Reduced language fonts, separated English/Urdu text directions and font families, and preserved the 230 x 230 logo. Ten local regression/render checks passed and targeted analysis is clean. Device re-acceptance and installation of this revision remain pending; do not claim App Language PASS yet.
+
+Recommended three mobile account types, web-only system administration, organization membership/capabilities, navigation, complaint routing and additive backend requirements are recorded in [system architecture](AGRIWATCH_SYSTEM_ARCHITECTURE.md#revised-role-decision-2026-12-04) and [reporting workflow](AGRIWATCH_REPORTING_WORKFLOW.md#revised-routing-contract-2026-12-04). These are reviewed source-based recommendations, not deployed Authority functionality. The current UUID-based PDMA case permissions do not automatically authorize approved Firebase institutional users. No identity migration or grant was performed.
+
+Project A remains primary. Read-only management verification again returned HTTP 401; exact hosted catalog inspection and a concrete migration diff are prerequisites to requesting deployment approval. Existing identities, CMP records and working Reports retrieval remain intact. Scope deviations are recorded for team/supervisor review, and the earlier agreed scope is explicitly marked as historical where superseded.
+
+---
+
+# Physical-device correction stage - 2026-12-04
+
+This section supersedes earlier recovery-only status. Owner confirmed Project A (gtbfmrefgwodphjurvdq) as primary; Project B remains untouched pending inspection. Baseline checkpoint: 3f919a9. No push.
+
+## Confirmed root causes
+
+Reports: physical Redmi runtime logged '[SupabaseComplaint] list SELECT not sent', urlConfigured=false, publishableKeyConfigured=false. The pulled installed APK matched the local debug APK by SHA-256 and contained neither known Supabase host. No failing backend HTTP request existed for this symptom: build-time client configuration was omitted. Existing .local/flutter-defines.json points to A. New scripts/build_configured.ps1 validates configuration, rejects privileged keys and builds debug/release/web with the defines file. An actual configured-device request remains the acceptance gate.
+
+Greeting: Home used a role-based branch that rendered the name only for farmers and forced 'General Public' for citizens. Owner confirms Profile already shows the registered name. Home now uses the same loaded profile for all roles, first-name display, neutral Welcome and profile-completion action if missing. Existing ShellProfileView loading and account/session refresh remain intact; no name migration was needed.
+
+## Implemented client changes
+
+- Local language proportions: heading 26, support 15, option labels 17, action 15.5 and minimum 52 height; logo remains 230x230. Scrollable content and scalable button height preserve accessibility. Selection exposes button/selected semantics.
+- Profile: remove unavailable Refer a Farmer and Change phone actions; move institutional request into Account & Security; remove main-card refresh and duplicate linked-sign-in entry. Keep edit, reports, language, notifications information, privacy, Help/About and confirmed logout. Account-only Settings avoids repeated preferences/support/logout; linking and recovery remain.
+- Farmer-only My Fields/Irrigation Plans call the existing mounted Home workspace, avoiding duplicate caches or temporary repositories. Citizens do not receive these entries.
+- Developer bridge write-test UI now requires ENABLE_DEVELOPER_TOOLS as well as debug/configured mode.
+- Report list retains existing ownership query, mapping, error/empty/retry states; a stale-account response is rejected and successful debug reads log only a count.
+
+## Architecture and blocked deployment
+
+See AGRIWATCH_SYSTEM_ARCHITECTURE.md, AGRIWATCH_BACKEND_CONSOLIDATION.md, AGRIWATCH_REPORTING_WORKFLOW.md. Afaq source exists locally with several worktrees, including personal Firebase and verified identity-link experiments. A separate third web repository is not established. Both management probes freshly returned HTTP 401. No hosted migrations, identity cutover, profile flags, test accounts, report writes or institutional permission changes were applied. Firebase remains current session authority on mobile; native Supabase consolidation is designed, not claimed deployed. Hosted farm persistence remains PENDING HOSTED DEPLOYMENT.
+
+## Verification in progress
+
+88 Flutter tests passed / 1 skipped, focused feedback tests 8 passed, farm local PostgreSQL tests passed, Afaq report contracts 4 passed, identity-link/staging/client tests 16 passed. Analysis and final configured builds are being collected. Physical phone connected, existing failure reproduced in logs; automated taps denied INJECT_EVENTS. Updated APK/device acceptance will be recorded after observation. Do not confuse historical builds below with current results.
+
+---
+
 # Recovered progress audit - 2026-12-04
 
 This section is the authoritative recovered status. All material below the historical-record divider is retained for provenance; older statements about temporary editing, required acreage, absent repository wiring, test counts, icon workarounds and untested live advisory are superseded here.

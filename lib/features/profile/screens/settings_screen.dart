@@ -12,9 +12,11 @@ import '../../auth/widgets/confirm_sign_out.dart';
 import '../../language/language_screen.dart';
 import '../../../core/services/local_storage_service.dart';
 import 'app_information_screen.dart';
+import 'access_request_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.accountOnly = false});
+  final bool accountOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +37,9 @@ class SettingsScreen extends StatelessWidget {
                 style: const TextStyle(color: AppDesign.muted, height: 1.45),
               ),
             ),
-            if (kDebugMode && SupabaseConfig.isConfigured)
+            if (kDebugMode &&
+                const bool.fromEnvironment('ENABLE_DEVELOPER_TOOLS') &&
+                SupabaseConfig.isConfigured)
               _group(context, 'Bridge verification', [
                 _item(
                   context,
@@ -45,6 +49,20 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ]),
             _group(context, AppCopy.text('Account', 'اکاؤنٹ'), [
+              _item(
+                context,
+                Iconsax.shield_tick,
+                AppCopy.text(
+                  'Request institutional access',
+                  'ادارہ جاتی رسائی کی درخواست',
+                ),
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const AccessRequestScreen(),
+                  ),
+                ),
+              ),
               if (const String.fromEnvironment(
                 'IDENTITY_LINK_API_URL',
               ).isNotEmpty)
@@ -70,12 +88,6 @@ class SettingsScreen extends StatelessWidget {
               ),
               _item(
                 context,
-                Iconsax.call,
-                AppCopy.text('Change phone number', 'فون نمبر تبدیل کریں'),
-                null,
-              ),
-              _item(
-                context,
                 Iconsax.lock,
                 AppCopy.text(
                   'Reset email password',
@@ -89,48 +101,51 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
             ]),
-            _group(context, AppCopy.text('Preferences', 'ترجیحات'), [
-              _item(
-                context,
-                Iconsax.language_square,
-                AppCopy.text('Language', 'زبان'),
-                () => Navigator.push(
+            if (!accountOnly)
+              _group(context, AppCopy.text('Preferences', 'ترجیحات'), [
+                _item(
                   context,
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        const LanguageScreen(returnToPrevious: true),
+                  Iconsax.language_square,
+                  AppCopy.text('Language', 'زبان'),
+                  () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          const LanguageScreen(returnToPrevious: true),
+                    ),
                   ),
                 ),
-              ),
-              _item(
-                context,
-                Iconsax.notification,
-                AppCopy.text('Notifications', 'اطلاعات'),
-                () => _information(context, AppInformation.notifications),
-              ),
-            ]),
-            _group(context, AppCopy.text('Support', 'مدد'), [
-              _item(
-                context,
-                Iconsax.message_question,
-                AppCopy.text('Help', 'مدد'),
-                () => _information(context, AppInformation.help),
-              ),
-              _item(
-                context,
-                Iconsax.info_circle,
-                AppCopy.text('About AgriWatch', 'ایگری واچ کے بارے میں'),
-                () => _information(context, AppInformation.about),
-              ),
-            ]),
-            _group(context, AppCopy.text('Session', 'سیشن'), [
-              _item(
-                context,
-                Iconsax.logout,
-                AppCopy.text('Sign out', 'سائن آؤٹ'),
-                () => _signOut(context),
-              ),
-            ]),
+                _item(
+                  context,
+                  Iconsax.notification,
+                  AppCopy.text('Notifications', 'اطلاعات'),
+                  () => _information(context, AppInformation.notifications),
+                ),
+              ]),
+            if (!accountOnly)
+              _group(context, AppCopy.text('Support', 'مدد'), [
+                _item(
+                  context,
+                  Iconsax.message_question,
+                  AppCopy.text('Help', 'مدد'),
+                  () => _information(context, AppInformation.help),
+                ),
+                _item(
+                  context,
+                  Iconsax.info_circle,
+                  AppCopy.text('About AgriWatch', 'ایگری واچ کے بارے میں'),
+                  () => _information(context, AppInformation.about),
+                ),
+              ]),
+            if (!accountOnly)
+              _group(context, AppCopy.text('Session', 'سیشن'), [
+                _item(
+                  context,
+                  Iconsax.logout,
+                  AppCopy.text('Sign out', 'سائن آؤٹ'),
+                  () => _signOut(context),
+                ),
+              ]),
           ],
         ),
       ),

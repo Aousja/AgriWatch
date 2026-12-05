@@ -1,3 +1,39 @@
+# Authority stage fresh verification - 2026-12-04
+
+- Full Flutter suite: **93 passed, 1 skipped**; includes new Authority pending/rejected/unavailable/revocation and action-visibility checks plus accepted personal-flow regressions.
+- Functions `npm test`: **37 passed**, including provider verification, anonymous/revoked proof rejection, no automatic identity merging and protected institutional provisioning.
+- Full `flutter analyze --no-pub`: **no issues**. New Dart files formatted using the installed SDK.
+- `node test/backend/authority_workspace.cjs`: isolated candidate SQL passes canonical Firebase/native resolution, conflicting binding rejection, self-grant/direct-table denial, automatic routing and fallback, NGO assignment isolation, revision/retry handling, responses/information replies, transfers, revocation and native web-admin approval checks. Rollback disables new RPCs while preserving existing complaints/events. Synthetic JWT claims here are not hosted signature verification.
+- `node test/backend/farm_persistence.cjs`: existing ownership, role/issuer denial, persistence/reopen, retry/revision and cascade tests pass.
+- Configured APK build succeeded (Gradle 349.1 seconds; existing Kotlin future-compatibility warnings). `adb install -r` succeeded on the connected Redmi; no uninstall/data clear. Saved previous APK locally. App launched; installed file hash matches build `3f2f325758c66a8fefadad6f21ea0b041c441ef854e006a895b151f82856be95`.
+- Owner must manually confirm language typography. Existing Home/Reports/Profile/Explore/Navigation/Farmer-tools PASS is preserved as the acceptance baseline, not re-certified by local tests. New institutional backend/UI has no hosted/device acceptance yet.
+
+No production credentials or private report bodies are included in this report. Management credential refresh remains the owner's local CLI action; Project B is unchanged. Read [rollout constraints](supabase/proposals/AUTHORITY_ROLLOUT.md) before activation.
+
+---
+
+# Revised architecture and language typography - 2026-12-04
+
+Owner's latest physical-device acceptance is authoritative: Home PASS, Reports PASS, Profile PASS, Explore PASS, Navigation PASS, Farmer tools PASS, App Language FAIL. The owner clarified that language selection/saving/navigation work; only oversized fonts and formatting failed. These results supersede older unverified-device statements below.
+
+This continuation changes only language-screen presentation in runtime code: heading 20 (English) / 17 (Urdu), supporting text 13, option titles 15, action 14; separate language fonts/directions and Urdu line spacing. Existing 230 x 230 logo, storage, selection and navigation remain unchanged. Other working-tree implementation changes predate this continuation and were preserved.
+
+Final local verification: `flutter test --no-pub test/features/device_feedback_test.dart .local/render_language_test.dart --update-goldens` passed all 10 checks (8 existing regression tests and 2 local renders). `flutter analyze --no-pub lib/features/language/language_screen.dart` found no issues. English/Urdu 390 x 844 renders were inspected. Width 320/393 and text scales 1/1.5/2 passed. This is local rendering, not renewed device acceptance; no replacement APK was installed by this continuation.
+
+Architecture/routing review is documented in AGRIWATCH_SYSTEM_ARCHITECTURE.md and AGRIWATCH_REPORTING_WORKFLOW.md; the prior agreed scope links the revised decision. Reviewed mobile, sibling web source, approval service and SQL contracts. Fresh Project A management probe returned HTTP 401: hosted institutional catalog verification remains blocked. No hosted migration, permission/identity change, account creation or report mutation occurred.
+
+---
+
+# Physical-device correction verification - 2026-12-04
+
+Fresh results: flutter test --no-pub --reporter expanded: 88 passed, 1 skipped, exit 0. New device_feedback_test.dart: 8 passed (registered name for both roles and account replacement, missing-name action, widths 320/393 at scales 1/1.5/2, unchanged logo). node test/backend/farm_persistence.cjs: passed with all three migrations in isolated database. Afaq root report-contract suite: 4 passed. Identity-link experiment identity-client/identity-link/staging-isolation suites: 16 passed. These are local contract/security tests, not hosted integration.
+
+Physical Redmi 428a4f1b is connected; installed package com.example.agriwatch version 1.0.0 (1), debuggable. Its original APK matched local debug artifact; runtime confirmed both Supabase build values absent and SELECT never sent. Owner confirms Profile name correct. Screenshot shows old role greeting. Android input injection denied INJECT_EVENTS; no bypass attempted. Screenshots/logs remain ignored under .local, without credentials in report output.
+
+Analysis and final configured debug/release/web builds are pending collection. First configured debug compilation succeeded. No production report submitted; no test accounts created; no real status modified; no app-data clearing or uninstall. Current OTP/email/Google reauthentication, sign-out, farm hosted CRUD, web-to-mobile status transitions and full accessibility acceptance remain unverified. All historical results below are superseded where inconsistent.
+
+---
+
 # Recovered verification audit - 2026-12-04
 
 This is the authoritative recovery summary. Earlier entries retained below describe historical intermediate runs and must not override this section. No analyzer, test, build, formatter, database migration or live API probe was run during this audit. Only this report and AGRIWATCH_IMPLEMENTATION_STATUS.md were edited.

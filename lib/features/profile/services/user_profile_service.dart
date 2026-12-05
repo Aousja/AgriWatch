@@ -5,6 +5,7 @@ import '../../../core/config/supabase_config.dart';
 import '../models/user_profile.dart';
 import '../repositories/supabase_profile_repository.dart';
 import '../../auth/services/application_role.dart';
+import '../../authority/authority_repository.dart';
 
 class UserProfileService {
   UserProfileService({FirebaseFirestore? firestore, FirebaseAuth? auth})
@@ -77,6 +78,13 @@ class UserProfileService {
       }
     }
     if (profile == null) return null;
+    var effectiveRole = ApplicationRole.effective(profile.role, token.claims);
+    // Opt-in after the reviewed hosted membership contract is enabled.
+    // This read never provisions identities, merges accounts or grants access.
+    if (const bool.fromEnvironment('ENABLE_AUTHORITY_MEMBERSHIPS')) {
+      final memberships = await SupabaseAuthorityRepository().memberships();
+      if (memberships.isNotEmpty) effectiveRole = 'authority';
+    }
     return UserProfile(
       uid: profile.uid,
       name: profile.name,
@@ -84,7 +92,7 @@ class UserProfileService {
       email: profile.email,
       photoUrl: profile.photoUrl,
       district: profile.district,
-      role: ApplicationRole.effective(profile.role, token.claims),
+      role: effectiveRole,
       accessGranted: ApplicationRole.trusted(token.claims) != null,
       createdAt: profile.createdAt,
       updatedAt: profile.updatedAt,
