@@ -1,3 +1,7 @@
+# Hosted readiness and web integration - 2026-12-05
+
+Project A management read access works. The Authority SQL candidate now matches the hosted Firebase-only request owner and existing CMP defaults. Added protected web membership review and case actions in the tracked React application, and gated mobile submission for crop damage and irrigation with transactional retry protection. Production has no Authority schema or mobile farm workspace, and Project B lacks the required baseline. Hosted activation and signed-session demonstrations require an approved target and demo cohort. The previously installed language screen awaits manual acceptance. [Deployment order and rollback](supabase/proposals/HOSTED_AUTHORITY_HANDOFF.md)
+
 # Authority implementation and installed language update - 2026-12-04
 
 Local implementation now includes the Authority workspace, capability/state-gated case actions, membership selection, actual history/notifications, canonical identity binding adapter, staged web RPC adapter, automatic compatible-category routing adapter, and feature-gated reporter organization tracking/replies. The SQL candidate, protected web membership approval/revocation and non-destructive rollback are locally tested. Details and activation limits: [Authority rollout](supabase/proposals/AUTHORITY_ROLLOUT.md). This is not a hosted deployment; existing identity providers, names, roles, complaint and farm ownership remain unchanged.

@@ -1,3 +1,13 @@
+# Hosted readiness and local workflow verification - 2026-12-05
+
+Hosted read-only verification succeeded through the authenticated CLI on Project A. The inventory recorded Auth provider counts, UUID and Firebase report ownership, receipt defaults, SQL request ownership, profile and farm tables, legacy authorization policies/functions, and the absence of the standard migration-history schema. Project B's table-presence check found no shared baseline. [Hosted findings and approval boundaries](supabase/proposals/HOSTED_AUTHORITY_HANDOFF.md)
+
+Local verification after wiring the protected React pages and flagged mobile form: 93 Flutter tests passed with one skipped, 37 function tests passed, 20 staged web tests passed, and the Authority-enabled staging web build completed. Isolated farm persistence checks passed. The Authority database scenario uses test-only claims and covers a generated CMP reference, same-key replay, crop-damage routing, request for information and reporter reply, investigation response, resolution and closure, irrigation routing, cross-district escalation, pending assignment and explicit NGO transfer. The new rollback disables RPCs and retains legacy complaint rows.
+
+After correcting four brace lints, full Flutter analysis found no issues and 17 targeted Authority and personal-workflow tests passed. The configured debug APK built with the Authority flag off. Gradle reported Kotlin compatibility warnings and the web build reported a bundle-size warning. The new APK is a local verification artifact. The device still has the previously installed language update.
+
+Hosted signed-session and browser-to-device case workflow tests await an approved environment and test cohort. No production records or apps were modified. Manual language acceptance is still pending.
+
 # Authority stage fresh verification - 2026-12-04
 
 - Full Flutter suite: **93 passed, 1 skipped**; includes new Authority pending/rejected/unavailable/revocation and action-visibility checks plus accepted personal-flow regressions.

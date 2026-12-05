@@ -1,5 +1,7 @@
 # Reporting workflow and institutional extension
 
+2026-12-05 update. With the mobile Authority flag enabled, the new submission form accepts crop damage, irrigation and other supported incident categories with a reviewed district/province. The versioned RPC commits the shared complaint, database-generated CMP receipt, routing and retry record together. The protected React case desk reads the same CMP reference and records authorized actions against the same revision. NGOs require an explicit assignment or transfer. The production client flag remains off. [Hosted compatibility findings](supabase/proposals/HOSTED_AUTHORITY_HANDOFF.md)
+
 Updated 2026-12-04. Existing report implementation is retained. The broader institutional workflow below is a design proposal, not an operational government integration.
 
 ## Revised routing contract (2026-12-04)

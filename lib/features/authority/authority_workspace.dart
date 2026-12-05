@@ -379,11 +379,12 @@ class _AuthorityCaseScreenState extends State<AuthorityCaseScreen> {
         _pendingAction = null;
       });
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error =
               'The action could not be confirmed. Return to Cases and refresh access before continuing.',
         );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }

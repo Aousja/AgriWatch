@@ -8,6 +8,7 @@ import '../widgets/complaint_card.dart';
 import '../widgets/complaint_summary_card.dart';
 import 'complaint_detail_screen.dart';
 import 'submit_complaint_screen.dart';
+import '../../authority/routed_report_screen.dart';
 import '../../../core/design/workflow_copy.dart';
 
 class ComplaintsScreen extends StatefulWidget {
@@ -418,17 +419,22 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
       '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';
 
   void _openSubmit(BuildContext context) {
+    final profile = _profile;
     Navigator.of(context)
         .push(
           MaterialPageRoute(
-            builder: (_) => SubmitComplaintScreen(
-              profile: _profile,
-              service: widget.service,
-              onProfileChanged: (profile) {
-                if (mounted) setState(() => _profile = profile);
-                widget.onProfileUpdated?.call();
-              },
-            ),
+            builder: (_) =>
+                const bool.fromEnvironment('ENABLE_AUTHORITY_MEMBERSHIPS') &&
+                    profile != null
+                ? RoutedReportScreen(profile: profile)
+                : SubmitComplaintScreen(
+                    profile: _profile,
+                    service: widget.service,
+                    onProfileChanged: (profile) {
+                      if (mounted) setState(() => _profile = profile);
+                      widget.onProfileUpdated?.call();
+                    },
+                  ),
           ),
         )
         .then((_) {

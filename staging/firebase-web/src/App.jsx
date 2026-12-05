@@ -22,6 +22,7 @@ import AdminPortalLayout from "./layouts/AdminPortalLayout";
 import AdminPortalLogin from "./pages/adminportal/AdminPortalLogin";
 import AdminPortalOverview from "./pages/adminportal/AdminPortalOverview";
 import AdminPortalRequests from "./pages/adminportal/AdminPortalRequests";
+import AuthorityOperations from "./pages/AuthorityOperations";
 import AdminPortalUsers from "./pages/adminportal/AdminPortalUsers";
 import AdminPortalReports from "./pages/adminportal/AdminPortalReports";
 import AdminPortalComplaints from "./pages/adminportal/AdminPortalComplaints";
@@ -61,10 +62,14 @@ export default function App() {
 
         {/* Admin portal — full-system oversight: access requests, user directory, reports. Separate Google-account login from the phone/OTP login above. */}
         <Route path="/admin-portal/login" element={<AdminPortalLogin />} />
+        {import.meta.env.VITE_ENABLE_AUTHORITY_WORKSPACE === 'true' &&
+          <Route path="/authority" element={<AuthorityOperations />} />}
         <Route element={<RequireAdminAuth />}>
           <Route element={<AdminPortalLayout />}>
             <Route path="/admin-portal" element={<AdminPortalOverview />} />
             <Route path="/admin-portal/requests" element={<AdminPortalRequests />} />
+            {import.meta.env.VITE_ENABLE_AUTHORITY_WORKSPACE === 'true' &&
+              <Route path="/admin-portal/authority" element={<AuthorityOperations admin />} />}
             <Route path="/admin-portal/complaints" element={<AdminPortalComplaints />} />
             <Route path="/admin-portal/issues" element={<AdminPortalIssues />} />
             <Route path="/admin-portal/users" element={<AdminPortalUsers />} />

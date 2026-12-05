@@ -1,5 +1,7 @@
 # AgriWatch system architecture
 
+2026-12-05 update. Management access to Project A is verified. The hosted catalog confirms separate Firebase and native complaint owner fields, a Firebase-only SQL request owner, and separate native farm data. The tracked React application now contains protected Organizations and Authority case routes. Both feature flags require an approved test target and signed-session checks before activation. [Hosted readiness and deployment order](supabase/proposals/HOSTED_AUTHORITY_HANDOFF.md)
+
 Updated 2026-12-04. Distinguish inspected source from hosted verification. This document does not authorize a production cutover.
 
 ## Revised role decision (2026-12-04)

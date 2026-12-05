@@ -7,10 +7,12 @@ const assert=require('node:assert/strict');
  await db.exec(`create role anon; create role authenticated; create role service_role;
  create schema auth; create function auth.jwt() returns jsonb language sql stable as $$select current_setting('request.jwt.claims',true)::jsonb$$;
  grant usage on schema auth to authenticated,anon;
- create table complaints(id uuid primary key,ref text unique not null,firebase_uid text,user_id uuid,
+ create table complaints(id uuid primary key default gen_random_uuid(),
+ ref text unique not null default ('CMP-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,12))),
+ firebase_uid text,user_id uuid,reporter_name text,reporter_role text,
  category text,district text,description text,created_at timestamptz default now());
  alter table complaints enable row level security;
- create table access_requests(id uuid primary key, firebase_uid text,user_id uuid,status text);
+ create table access_requests(id uuid primary key, firebase_uid text,status text not null);
  create function is_agriwatch_admin(candidate uuid) returns boolean language sql as
  $$select candidate='90000000-0000-4000-8000-000000000001'::uuid$$;`);
  await db.exec(fs.readFileSync('supabase/proposals/20261204_authority_workspace_v1.sql','utf8'));
@@ -29,14 +31,15 @@ const assert=require('node:assert/strict');
  const member='20000000-0000-4000-8000-000000000001',ngoMember='20000000-0000-4000-8000-000000000002';
  await db.query(`insert into aw_memberships(id,account_id,organization_id,jurisdiction_id,capabilities,active,approved_by)
  values($1,$2,'10000000-0000-4000-8000-000000000001','punjab-lahore',
- '{case.read,case.review,case.respond,case.resolve,case.close,case.route,case.refer,case.oversight}',true,'test'),
+ '{case.read,case.review,case.respond,case.resolve,case.close,case.route,case.refer,case.escalate,case.oversight}',true,'test'),
  ($3,$4,'10000000-0000-4000-8000-000000000002','punjab-lahore','{case.read,case.review,case.respond,case.oversight}',true,'test')`,[member,officer,ngoMember,ngo]);
  const caseA='30000000-0000-4000-8000-000000000001',caseB='30000000-0000-4000-8000-000000000002';
  await db.query(`insert into complaints(id,ref,firebase_uid,category,district,description) values
  ($1,'CMP-EXISTING-A','reporter','Crop Damage','Lahore','Recorded crop damage'),
  ($2,'CMP-EXISTING-B','reporter','Water shortage','Lahore','Recorded water shortage')`,[caseA,caseB]);
  await db.query(`insert into aw_routing_rules(category,jurisdiction_id,recipient_membership,active,direct_assignment)
- values('crop_damage','punjab-lahore',$1,true,true)`,[member]);
+ values('crop_damage','punjab-lahore',$1,true,true),('irrigation','punjab-lahore',$1,true,true),
+ ('drinking_water','punjab-lahore',$2,true,true)`,[member,ngoMember]);
  async function as(sub,fn,extra={}){
    await db.exec('set role authenticated');
    await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({sub,iss:fb,aud:'agriwatch-pakistan',role:'authenticated',firebase:{sign_in_provider:'phone'},...extra})]);
@@ -99,16 +102,70 @@ const assert=require('node:assert/strict');
  await as('00000000-0000-4000-8000-000000000001',()=>assert.rejects(review()),{iss:native,aud:'authenticated'});
  await as('90000000-0000-4000-8000-000000000001',async()=>{
    const approved=await review();assert.ok(approved);
+   assert.equal((await rpc('aw_admin_directory_v1')).memberships.find(item=>item.id===approved).request_ref,request);
    await rpc('aw_review_membership_v1',[request,'10000000-0000-4000-8000-000000000001','punjab-multan','',[],'revoke','Verified access revoked']);
  },{iss:native,aud:'authenticated'});
  assert.equal((await db.query('select count(*)::int n from aw_membership_reviews')).rows[0].n,2);
  await as('outsider',async()=>assert.equal((await rpc('aw_workspace_v1')).memberships.length,0));
+ await as('outsider',()=>assert.rejects(rpc('aw_admin_directory_v1')));
+ const submission=[key(20),'crop_damage','punjab-lahore','The crop was damaged by drought.','Test Reporter','farmer'];
+ let newReport;
+ let irrigation;
+ await as('reporter',async()=>{
+   newReport=await rpc('aw_submit_report_v1',submission);
+   assert.match(newReport.ref,/^CMP-/);
+   assert.equal((await rpc('aw_submit_report_v1',submission)).id,newReport.id);
+   await assert.rejects(rpc('aw_submit_report_v1',[...submission.slice(0,3),'Different description',...submission.slice(4)]));
+   assert.equal((await rpc('aw_report_tracking_v1',[newReport.id])).status,'Assigned');
+ });
+ await as('officer',async()=>{
+   const act=(revision,kind,requestId,message)=>rpc('aw_case_action_v1',[newReport.id,member,revision,kind,message,requestId,null]);
+   await assert.rejects(act(null,'review',key(21),'Start investigation'));
+   assert.equal(await act(0,'review',key(21),'Start investigation'),1);
+   assert.equal(await act(1,'request_information',key(22),'What acreage was affected?'),2);
+ });
+ await as('reporter',async()=>{
+   const args=[newReport.id,2,'Two acres were affected',key(26)];
+   assert.equal(await rpc('aw_report_reply_v1',args),3);
+   assert.equal(await rpc('aw_report_reply_v1',args),3);
+ });
+ await as('officer',async()=>{
+   const act=(revision,kind,requestId,message)=>rpc('aw_case_action_v1',[newReport.id,member,revision,kind,message,requestId,null]);
+   assert.match((await rows()).find(row=>row.id===newReport.id).ref,/^CMP-[0-9A-F]{12}$/);
+   assert.equal(await act(3,'respond',key(27),'Investigation complete'),4);
+   assert.equal(await act(4,'resolve',key(23),'Damage assessed'),5);
+   assert.equal(await act(5,'close',key(24),'Case closed'),6);
+ });
+ await as('reporter',async()=>{
+   const tracking=await rpc('aw_report_tracking_v1',[newReport.id]);
+   assert.equal(tracking.status,'Closed');
+   assert.ok(tracking.events.some(event=>event.message==='Investigation complete'));
+   irrigation=await rpc('aw_submit_report_v1',[key(25),'irrigation','punjab-lahore','The canal has been dry for weeks.','Test Reporter','farmer']);
+   assert.equal(irrigation.category,'Irrigation Shortage');
+   assert.equal((await rpc('aw_report_tracking_v1',[irrigation.id])).status,'Assigned');
+ });
+ const crossDistrict='20000000-0000-4000-8000-000000000003';
+ await db.query(`insert into aw_memberships(id,account_id,organization_id,jurisdiction_id,capabilities,active,approved_by)
+ values($1,$2,'10000000-0000-4000-8000-000000000002','punjab-multan','{case.read,case.review,case.escalation.receive}',true,'test')`,[crossDistrict,outsider]);
+ const escalate=()=>rpc('aw_case_action_v1',[irrigation.id,member,0,'escalate','Requires wider coordination',key(28),crossDistrict]);
+ // An NGO cross-district target remains ineligible even with an escalation capability.
+ await as('officer',()=>assert.rejects(escalate()));
+ await db.exec("insert into aw_organizations(id,name,kind,verified,active) values('10000000-0000-4000-8000-000000000003','Regional government','government',true,true)");
+ await db.query("update aw_memberships set organization_id='10000000-0000-4000-8000-000000000003' where id=$1",[crossDistrict]);
+ await as('outsider',async()=>assert.equal((await rpc('aw_cases_v1',[crossDistrict])).length,0));
+ await as('officer',async()=>assert.equal(await escalate(),1));
+ await as('outsider',async()=>{
+   const visible=await rpc('aw_cases_v1',[crossDistrict]);
+   assert.equal(visible.length,1);
+   assert.equal(visible[0].ref,irrigation.ref);
+   assert.equal(visible[0].transfer_to_me,true);
+ });
  await db.exec('set role anon');await assert.rejects(rpc('aw_workspace_v1'));await db.exec('reset role');
  assert.equal((await db.query('select ref from complaints where id=$1',[caseA])).rows[0].ref,'CMP-EXISTING-A');
  assert.equal((await db.query('select count(*)::int n from aw_accounts')).rows[0].n,3);
  await db.exec(fs.readFileSync('supabase/proposals/authority_disable_v1.sql','utf8'));
  await as('officer',()=>assert.rejects(rpc('aw_workspace_v1')));
- assert.equal((await db.query('select count(*)::int n from complaints')).rows[0].n,2);
+ assert.equal((await db.query('select count(*)::int n from complaints')).rows[0].n,4);
  assert.ok((await db.query('select count(*)::int n from aw_case_events')).rows[0].n>0);
  await db.close();console.log('PASS: identity compatibility, conflict rejection, RPC isolation, routing/fallback, NGO scope, transitions, retry/revision, tracking, transfer and revocation');
 })().catch(error=>{console.error(error);process.exitCode=1;});

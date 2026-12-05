@@ -8,6 +8,7 @@ export function authorityApi(client) {
   };
   return {
     workspace: () => call('aw_workspace_v1'),
+    directory: () => call('aw_admin_directory_v1'),
     cases: memberId => call('aw_cases_v1', { member_id: memberId }),
     notifications: memberId => call('aw_notifications_v1', { member_id: memberId }),
     destinations: (caseId, memberId, action) => call('aw_case_destinations_v1', {

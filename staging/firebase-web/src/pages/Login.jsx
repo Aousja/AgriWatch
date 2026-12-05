@@ -228,6 +228,8 @@ export default function Login() {
     <div dir={lang === "ur" ? "rtl" : undefined} className={`auth-page ${lang === "ur" ? "i18n-ur" : ""}`}>
       <div className="auth-orb auth-orb-one" />
       <div className="auth-orb auth-orb-two" />
+      {import.meta.env.VITE_ENABLE_AUTHORITY_WORKSPACE === 'true' &&
+        <Link to="/authority" className="absolute top-4 end-4 z-10 rounded border border-line bg-surface px-4 py-2">Authority sign-in</Link>}
 
       <div className="auth-layout">
         <section className="hidden lg:flex flex-col justify-between rounded-[2rem] p-10 xl:p-12 auth-visual-panel auth-equal-panel animate-fade-up">

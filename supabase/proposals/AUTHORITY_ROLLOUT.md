@@ -1,5 +1,7 @@
 # Authority identity and workflow rollout candidate
 
+2026-12-05 update. [Hosted readiness and deployment order](HOSTED_AUTHORITY_HANDOFF.md) supersedes the earlier access and UI status below. Project A read access is verified. The reviewed candidate includes the web membership directory and dedicated, idempotent mobile submission RPC. The protected React routes are integrated locally, and both rollout flags remain gated.
+
 Status: local implementation and isolated database tests only. Project A is `gtbfmrefgwodphjurvdq`. Project B is untouched. The owner's architecture approval authorizes local work, not hosted execution. Do not run `supabase db push` against this proposal.
 
 ## Exact local authentication action

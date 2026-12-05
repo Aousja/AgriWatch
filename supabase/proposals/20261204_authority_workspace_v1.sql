@@ -72,6 +72,11 @@ create table public.aw_notifications (
   complaint_id uuid not null references public.complaints, message text not null,
   created_at timestamptz not null default now()
 );
+create table public.aw_submissions (
+  issuer text not null, subject text not null, request_id uuid not null,
+  payload jsonb not null, complaint_id uuid not null references public.complaints(id),
+  primary key(issuer,subject,request_id)
+);
 create table public.aw_membership_reviews (
  id bigint generated always as identity primary key, request_ref text not null,
  membership_id uuid not null references public.aw_memberships, reviewer uuid not null,
@@ -197,11 +202,13 @@ begin
  -- Lock eligibility against concurrent revocation during this assignment transaction.
  lock table public.aw_memberships, public.aw_organizations, public.aw_routing_rules in share mode;
  select count(*) into candidates from public.aw_routing_rules r join public.aw_memberships m on m.id=r.recipient_membership
+ join public.aw_organizations o on o.id=m.organization_id and o.kind<>'ngo'
  where r.active and r.direct_assignment and r.category=category_key and r.jurisdiction_id=location_id
  and m.jurisdiction_id=location_id and 'case.read'=any(m.capabilities) and public.aw_active_member(m.id);
  if candidates=1 then
    select m.id,r.id,r.version into recipient,rule_id,rule_version
    from public.aw_routing_rules r join public.aw_memberships m on m.id=r.recipient_membership
+   join public.aw_organizations o on o.id=m.organization_id and o.kind<>'ngo'
    where r.active and r.direct_assignment and r.category=category_key and r.jurisdiction_id=location_id
    and m.jurisdiction_id=location_id and 'case.read'=any(m.capabilities) and public.aw_active_member(m.id);
    reason:='Assigned through verified routing rule';
@@ -224,8 +231,8 @@ declare c public.aw_cases; m public.aw_memberships; required_cap text; next_stat
 begin
  if request_id is null or coalesce(length(btrim(message)),0)<3 or length(message)>4000 then raise exception 'A reason/response and request ID are required'; end if;
  lock table public.aw_memberships,public.aw_organizations in share mode;
- if not public.aw_can_read_case(case_id,member_id) then raise exception 'Case access denied' using errcode='42501'; end if;
  select * into c from public.aw_cases where complaint_id=case_id for update;
+ if not public.aw_can_read_case(case_id,member_id) then raise exception 'Case access denied' using errcode='42501'; end if;
  select * into m from public.aw_memberships where id=member_id;
  select * into previous from public.aw_case_events e where e.actor_account=m.account_id and e.request_id=aw_case_action_v1.request_id;
  if found then
@@ -233,7 +240,7 @@ begin
     or previous.message<>btrim(message) or previous.destination_membership is distinct from destination then raise exception 'Conflicting retry'; end if;
    return c.revision;
  end if;
- if c.revision<>expected_revision then raise exception 'Case changed; refresh before acting' using errcode='40001'; end if;
+ if c.revision is distinct from expected_revision then raise exception 'Case changed; refresh before acting' using errcode='40001'; end if;
  required_cap:=case action when 'review' then 'case.review' when 'respond' then 'case.respond'
  when 'request_information' then 'case.respond' when 'resolve' then 'case.resolve' when 'close' then 'case.close'
  when 'refer' then 'case.refer' when 'escalate' then 'case.escalate' when 'assign' then 'case.route'
@@ -294,6 +301,45 @@ begin
  return public.aw_route_case_v1(case_id,category_key,location_id);
 end $$;
 
+-- Mobile submission uses the existing complaint defaults and owner columns.
+-- One transaction commits the receipt, routing and idempotency record.
+create function public.aw_submit_report_v1(request_id uuid, category_key text, location_id text,
+ description text, reporter_name text, reporter_role text)
+returns jsonb language plpgsql security definer set search_path=pg_catalog,public as $$
+declare actor text:=auth.jwt()->>'sub'; actor_issuer text:=auth.jwt()->>'iss';
+ district_name text; category_label text; payload jsonb; receipt public.complaints; previous public.aw_submissions;
+begin
+ if actor_issuer is distinct from 'https://securetoken.google.com/agriwatch-pakistan'
+   or auth.jwt()->>'aud' is distinct from 'agriwatch-pakistan'
+   or auth.jwt()->>'role' is distinct from 'authenticated'
+   or coalesce(auth.jwt()->'firebase'->>'sign_in_provider','') in ('','anonymous')
+   or coalesce(length(actor),0)=0 then raise exception 'Signed-in mobile reporter required' using errcode='42501'; end if;
+ if request_id is null or coalesce(length(btrim(description)),0) not between 10 and 4000
+   or length(coalesce(reporter_name,''))>200 or reporter_role is null or reporter_role not in ('farmer','public')
+   then raise exception 'Invalid report details'; end if;
+ select j.district into district_name from public.aw_jurisdictions j where j.id=location_id;
+ category_label:=case category_key when 'crop_damage' then 'Crop Damage'
+   when 'irrigation' then 'Irrigation Shortage' when 'drinking_water' then 'Water Shortage'
+   when 'disaster' then 'Observed drought conditions affecting a community'
+   when 'humanitarian' then 'Relief Not Received' when 'technical' then 'Incorrect or missing AgriWatch drought alert'
+   when 'review' then 'Other drought-related situation' end;
+ if district_name is null or category_label is null then raise exception 'Select a reviewed jurisdiction and category'; end if;
+ payload:=jsonb_build_array(category_key,location_id,btrim(description),reporter_name,reporter_role);
+ perform pg_advisory_xact_lock(hashtextextended(actor_issuer||':'||actor||':'||request_id,0));
+ select s.* into previous from public.aw_submissions s where s.issuer=actor_issuer
+  and s.subject=actor and s.request_id=aw_submit_report_v1.request_id;
+ if found then
+   if previous.payload is distinct from payload then raise exception 'Request ID already used for different details'; end if;
+   select * into strict receipt from public.complaints c where c.id=previous.complaint_id;
+ else
+   insert into public.complaints(firebase_uid,reporter_name,reporter_role,category,district,description)
+   values(actor,reporter_name,reporter_role,category_label,district_name,btrim(description)) returning * into receipt;
+   perform public.aw_route_case_v1(receipt.id,category_key,location_id);
+   insert into public.aw_submissions values(actor_issuer,actor,request_id,payload,receipt.id);
+ end if;
+ return to_jsonb(receipt);
+end $$;
+
 create function public.aw_case_destinations_v1(case_id uuid, member_id uuid, action text)
 returns jsonb language plpgsql stable security definer set search_path=pg_catalog,public as $$
 declare c public.aw_cases; m public.aw_memberships; cap text; result jsonb;
@@ -336,16 +382,18 @@ returns uuid language plpgsql security definer set search_path=pg_catalog,public
 declare admin_id uuid; request_row jsonb; account uuid; member uuid; identity_issuer text; identity_subject text;
 begin
  if auth.jwt()->>'iss' is distinct from 'https://gtbfmrefgwodphjurvdq.supabase.co/auth/v1'
-  or auth.jwt()->>'aud' is distinct from 'authenticated' or auth.jwt()->>'role' is distinct from 'authenticated' then
+  or auth.jwt()->>'aud' is distinct from 'authenticated' or auth.jwt()->>'role' is distinct from 'authenticated'
+  or (auth.jwt()->>'is_anonymous') = 'true' then
    raise exception 'Protected native web administrator required' using errcode='42501'; end if;
  admin_id:=(auth.jwt()->>'sub')::uuid;
  if public.is_agriwatch_admin(admin_id) is distinct from true then raise exception 'Administrator required' using errcode='42501'; end if;
  if review_action is null or review_action not in ('approve','revoke') or coalesce(length(btrim(reason)),0)<3 then raise exception 'Review action and reason required'; end if;
  select to_jsonb(r) into request_row from public.access_requests r where r.id::text=request_ref for update;
  if request_row is null or (review_action='approve' and coalesce(request_row->>'status','') not in ('pending','approved')) then raise exception 'Pending or approved institutional request required'; end if;
- if coalesce(request_row->>'firebase_uid','')<>'' then
-   identity_issuer:='https://securetoken.google.com/agriwatch-pakistan'; identity_subject:=request_row->>'firebase_uid';
- else identity_issuer:='https://gtbfmrefgwodphjurvdq.supabase.co/auth/v1'; identity_subject:=request_row->>'user_id'; end if;
+ -- Project A's access_requests table stores a Firebase UID only. The native
+ -- website signup tables are separate legacy workflows, not identity proofs.
+ identity_issuer:='https://securetoken.google.com/agriwatch-pakistan';
+ identity_subject:=request_row->>'firebase_uid';
  select account_id into account from public.aw_identities where issuer=identity_issuer and subject=identity_subject;
  if account is null then raise exception 'Verify and bind applicant identity before approval'; end if;
  if exists(select 1 from public.aw_identities where account_id=account
@@ -370,6 +418,31 @@ begin
  return member;
 end $$;
 
+create function public.aw_admin_directory_v1() returns jsonb language plpgsql stable security definer
+set search_path=pg_catalog,public as $$
+begin
+ if auth.jwt()->>'iss' is distinct from 'https://gtbfmrefgwodphjurvdq.supabase.co/auth/v1'
+   or auth.jwt()->>'aud' is distinct from 'authenticated'
+   or auth.jwt()->>'role' is distinct from 'authenticated'
+   or (auth.jwt()->>'is_anonymous') = 'true'
+   or public.is_agriwatch_admin((auth.jwt()->>'sub')::uuid) is distinct from true then
+   raise exception 'Protected native web administrator required' using errcode='42501';
+ end if;
+ return jsonb_build_object(
+   'capabilities',to_jsonb(array['case.read','case.review','case.respond','case.resolve','case.close',
+     'case.route','case.refer','case.escalate','case.escalation.receive','case.oversight','alert.manage','analytics.read']),
+   'organizations',(select coalesce(jsonb_agg(jsonb_build_object('id',o.id,'name',o.name,'active',o.active) order by o.name),'[]')
+     from public.aw_organizations o where o.verified or exists(select 1 from public.aw_memberships m where m.organization_id=o.id)),
+   'jurisdictions',public.aw_jurisdictions_v1(),
+   'memberships',(select coalesce(jsonb_agg(jsonb_build_object('id',m.id,'organization_id',o.id,
+      'organization_name',o.name,'jurisdiction',j.district||', '||j.province,'jurisdiction_id',j.id,
+      'designation',m.designation,'capabilities',m.capabilities,'active',public.aw_active_member(m.id),
+      'request_ref',(select v.request_ref from public.aw_membership_reviews v where v.membership_id=m.id order by v.id desc limit 1))
+      order by o.name,j.district,m.id),'[]')
+    from public.aw_memberships m join public.aw_organizations o on o.id=m.organization_id
+    join public.aw_jurisdictions j on j.id=m.jurisdiction_id));
+end $$;
+
 create function public.aw_jurisdictions_v1() returns jsonb language sql stable security definer
 set search_path=pg_catalog,public as $$
  select coalesce(jsonb_agg(jsonb_build_object('id',id,'province',province,'district',district) order by province,district),'[]'::jsonb)
@@ -386,7 +459,7 @@ begin
    if previous.kind<>'reporter_reply' or previous.message<>btrim(message) then raise exception 'Conflicting retry'; end if;
    return c.revision;
  end if;
- if c.complaint_id is null or c.status<>'More information required' or c.revision<>expected_revision then raise exception 'Refresh report before replying'; end if;
+ if c.complaint_id is null or c.status<>'More information required' or c.revision is distinct from expected_revision then raise exception 'Refresh report before replying'; end if;
  if coalesce(length(btrim(message)),0)<3 or length(message)>4000 or request_id is null then raise exception 'Reply required'; end if;
  insert into public.aw_case_events(complaint_id,actor_account,kind,message,request_id)
  values(case_id,public.aw_account_id(),'reporter_reply',btrim(message),request_id);
@@ -409,7 +482,8 @@ grant execute on function public.aw_workspace_v1(),public.aw_cases_v1(uuid),publ
  public.aw_route_case_v1(uuid,text,text),public.aw_case_action_v1(uuid,uuid,integer,text,text,uuid,uuid),
  public.aw_case_destinations_v1(uuid,uuid,text),
  public.aw_route_new_report_v1(uuid),
- public.aw_jurisdictions_v1(),public.aw_review_membership_v1(text,uuid,text,text,text[],text,text),
+ public.aw_submit_report_v1(uuid,text,text,text,text,text),
+ public.aw_jurisdictions_v1(),public.aw_admin_directory_v1(),public.aw_review_membership_v1(text,uuid,text,text,text[],text,text),
  public.aw_report_tracking_v1(uuid),public.aw_report_reply_v1(uuid,integer,text,uuid) to authenticated;
 grant execute on function public.aw_bind_verified_identities_v1(jsonb,text,text) to service_role;
 commit;

@@ -67,11 +67,12 @@ class _ReportRoutingPanelState extends State<ReportRoutingPanel> {
             .toList();
       });
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error =
               'Organization tracking is unavailable. Your original report remains saved.',
         );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -91,11 +92,12 @@ class _ReportRoutingPanelState extends State<ReportRoutingPanel> {
       );
       if (mounted) await _load();
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error =
               'Routing could not be confirmed. Refresh to check the saved report.',
         );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -119,14 +121,16 @@ class _ReportRoutingPanelState extends State<ReportRoutingPanel> {
           'request_id': _replyKey,
         },
       );
-      _reply.clear();
-      if (mounted) await _load();
+      if (mounted) {
+        _reply.clear();
+        await _load();
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
-          () =>
-              _error = 'Reply could not be confirmed. Refresh before retrying.',
+          () => _error = 'Reply could not be confirmed. Refresh before retrying.',
         );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }

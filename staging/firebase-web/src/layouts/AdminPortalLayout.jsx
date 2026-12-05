@@ -9,6 +9,8 @@ import {
 const navItems = [
   { to: "", label: "Overview", icon: LayoutDashboard },
   { to: "/requests", label: "Access Requests", icon: ClipboardCheck },
+  ...(import.meta.env.VITE_ENABLE_AUTHORITY_WORKSPACE === 'true'
+    ? [{ to: "/authority", label: "Organizations", icon: Users }] : []),
   { to: "/complaints", label: "Drought Reports", icon: FileWarning },
   { to: "/issues", label: "Software Issues", icon: Bug },
   { to: "/users", label: "Users & Officers", icon: Users },

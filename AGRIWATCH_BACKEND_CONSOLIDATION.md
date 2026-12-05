@@ -1,5 +1,7 @@
 # Backend consolidation decision and rollout plan
 
+2026-12-05 update. Authenticated read-only inspection restored Project A catalog access. This supersedes earlier HTTP 401 findings. The three mobile farm migrations are absent by catalog evidence and depend on trusted Firebase mobile profiles. The ten existing native farmer-field rows retain UUID ownership. Project B lacks the identified shared baseline. No hosted objects or records changed. [Catalog findings and approval sequence](supabase/proposals/HOSTED_AUTHORITY_HANDOFF.md)
+
 Updated 2026-12-04. Status: PARTIALLY IMPLEMENTED (investigation and design); hosted identity/profile migration NOT IMPLEMENTED.
 
 The owner confirmed Project A as primary. The configured APK has since been updated in place. The current Authority implementation and staged identity plan are recorded in [Authority rollout](supabase/proposals/AUTHORITY_ROLLOUT.md). The failing APK findings below describe the earlier incident.
