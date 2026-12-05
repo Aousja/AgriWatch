@@ -61,3 +61,14 @@ npm run build
 
 No rollout command is included. Production release is held until the disposable
 phone test passes and the profile/history results have been recorded separately.
+
+## Local Authority pilot
+
+Use the existing staging build and serve it on loopback for manual acceptance.
+With `VITE_ENABLE_AUTHORITY_WORKSPACE=true` and
+`VITE_ENABLE_AUTHORITY_PILOT_PASSWORD=true`, the local `/authority` page
+accepts enrolled synthetic `aw-pilot-…@example.invalid` demo accounts. Keep the
+password flag off in every deployed environment. The form calls the regular
+Supabase password provider and grants no roles. Project A enforces membership and
+expiry. Protected administrator routes still require the existing verified web
+administrator.

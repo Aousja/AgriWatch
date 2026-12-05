@@ -1,5 +1,7 @@
 # Backend consolidation decision and rollout plan
 
+Project A remains the sole hosted backend. An expiring demo cohort exercised real Firebase and Supabase sessions while leaving the existing users, profiles, complaint owners, provider identity bindings and native farm fingerprints intact. Project B was not used. No general-production client configuration change was made.
+
 Project A is the only hosted backend. Project B is outside AgriWatch and must remain untouched. Local PostgreSQL provides isolated migration testing. The three mobile farm migrations are absent from Project A and depend on trusted Firebase mobile profiles. The ten existing native farmer-field rows retain UUID ownership. The older exploration below is historical. [Project A-only approval sequence](supabase/proposals/HOSTED_AUTHORITY_HANDOFF.md)
 
 Updated 2026-12-04. Status: PARTIALLY IMPLEMENTED (investigation and design); hosted identity/profile migration NOT IMPLEMENTED.

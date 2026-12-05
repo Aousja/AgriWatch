@@ -19,6 +19,8 @@ export default function AuthorityOperations({ admin = false }) {
     <button className={button} onClick={() => signIn(`${window.location.origin}/authority`, { forceAccountChoice: true })}>
       Continue with Google
     </button>
+    {import.meta.env.VITE_ENABLE_AUTHORITY_PILOT_PASSWORD === 'true' &&
+      ['localhost', '127.0.0.1'].includes(window.location.hostname) && <PilotPasswordSignIn />}
     <p><Link to="/login">Back to AgriWatch sign-in</Link></p>
   </main>;
   return <main className="mx-auto max-w-5xl space-y-5 p-5">
@@ -26,6 +28,39 @@ export default function AuthorityOperations({ admin = false }) {
     {!admin && <button type="button" onClick={signOut}>Sign out</button>}
     {admin ? <MembershipDesk key={user.id} /> : <CaseDesk key={user.id} />}
   </main>;
+}
+
+function PilotPasswordSignIn() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function submit(event) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const email = String(form.get('email') ?? '').trim();
+    if (!/^aw-pilot-[a-z0-9-]+@example\.invalid$/.test(email)) {
+      setError('Enter an approved synthetic pilot email.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email, password: String(form.get('password') ?? ''),
+      });
+      if (signInError) setError('Demo sign-in failed.');
+    } catch {
+      setError('Demo sign-in is unavailable.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <form className={card} onSubmit={submit}>
+    <h2 className="font-semibold">Local demo sign-in</h2>
+    <label>Demo email<input name="email" type="email" autoComplete="username" className={field} required /></label>
+    <label>Password<input name="password" type="password" autoComplete="current-password" className={field} required /></label>
+    {error && <p role="alert">{error}</p>}
+    <button className={button} disabled={busy}>Sign in to demo</button>
+  </form>;
 }
 
 function MembershipDesk() {

@@ -1,5 +1,7 @@
 # AgriWatch system architecture
 
+The Project A hosted pilot uses expiring subject enrollment, separate provider proofs for mobile and web, and explicitly scoped synthetic organization memberships. The existing web administrator guard remains the only route to management actions. The signed demo administrator candidate received no legacy grant. Any positive managed approval test requires the authorized operator's session. Project B remains outside AgriWatch.
+
 Project A is the only hosted backend for AgriWatch. Project B is outside the project and must remain untouched. The Project A catalog confirms separate Firebase and native complaint owners, a Firebase-only SQL request owner, and separate native farm data. Local PostgreSQL validates the combined rollout. Project A schema approval, demo enrollment and signed-session checks precede feature activation. [Exact batch and deployment order](supabase/proposals/HOSTED_AUTHORITY_HANDOFF.md)
 
 Updated 2026-12-04. Distinguish inspected source from hosted verification. This document does not authorize a production cutover.

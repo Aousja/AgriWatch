@@ -1,5 +1,11 @@
 # Hosted Authority and farm readiness
 
+## Controlled pilot evidence
+
+Project A now has the approved synthetic demo cohort, with 36-hour scopes and no legacy admin grant. Synthetic personnel and organization labels make clear that no official affiliation or real-world authority is implied. The hosted tests used the actual Firebase password and native Supabase password provider sessions. They verified shared membership resolution and names, separate farm owners, positive workflows on the shared complaint RPCs, and denial and revocation on signed sessions. Windows keeps the local pilot credentials encrypted under the current user. The recovery archive remains private and its checksum still matches.
+
+The local React web pilot displayed the hosted crop case under the same CMP reference and with the actual closure response after synthetic Agriculture sign-in. Web sign-out cleared case access and a signed-out visit to protected administration was redirected to sign-in. Production activation remains disabled. Pending release gates include native phone OTP, physical Android App Language and logout acceptance, positive protected-web administrator approval and revocation with an existing authorized operator, and case submission and tracking through the physical Flutter UI. The pilot's scoped revocation and applicant rejection were performed through a reviewed demo-only operation and verified through signed sessions. The stale-farm and competing-case requests timed out at the client although stored state stayed correct. Prompt conflict responses and confirmed alert delivery remain release gaps. Future AI features are outside this checkpoint.
+
 ## Approved deployment readiness result
 
 **Deployed to Project A on 2026-12-05.** The reviewed apply and rollback SHA-256 values matched. The final preflight returned zero failures and the catalog and five inspected legacy function bodies had no pre-deployment drift. The approved transaction committed once. No rollback ran.

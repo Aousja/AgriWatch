@@ -1,5 +1,7 @@
 # Reporting workflow and institutional extension
 
+Controlled signed pilot evidence covers the same hosted CMP record across Firebase and native Supabase sessions, including crop-damage closure and recorded replies, irrigation routing, PDMA/NDMA transfer, fallback and explicit NGO assignment. Concurrent review yielded one committed transition. The competing request timed out, so a prompt conflict response remains to be verified. The records are synthetic and the test does not imply participation by any real organization.
+
 2026-12-05 update. With the mobile Authority flag enabled, the new submission form accepts crop damage, irrigation and other supported incident categories with a reviewed district/province. The versioned RPC commits the shared complaint, database-generated CMP receipt, routing and retry record together. The protected React case desk reads the same CMP reference and records authorized actions against the same revision. NGOs require an explicit assignment or transfer. The production client flag remains off. [Hosted compatibility findings](supabase/proposals/HOSTED_AUTHORITY_HANDOFF.md)
 
 Updated 2026-12-04. Existing report implementation is retained. The broader institutional workflow below is a design proposal, not an operational government integration.

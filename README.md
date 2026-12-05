@@ -10,6 +10,21 @@ Supabase rollout scripts for the app and its companion Afaq web dashboard.
 
 ## Implementation and release status
 
+Project A (`gtbfmrefgwodphjurvdq`) is the only hosted Supabase backend.
+Project B is outside AgriWatch. The hosted Authority and mobile farm schema is
+deployed, with access restricted to explicitly enrolled, expiring demo subjects.
+Keep `ENABLE_AUTHORITY_MEMBERSHIPS` and `ENABLE_FARM_PERSISTENCE` off in the
+usual Android configuration. The demo results and outstanding acceptance work are
+recorded in [the rollout handoff](supabase/proposals/HOSTED_AUTHORITY_HANDOFF.md).
+This project has no stable non-AI release designation yet.
+
+Android builds use `scripts/build_configured.ps1` and a private defines file
+with Project A's URL and publishable key. Never include service credentials or
+demo credentials in a build. Sign out returns to the authentication flow.
+For local Authority browser testing, the staged React app supports an optional
+synthetic password form only on loopback with both Authority pilot build flags.
+Production web sign-in uses the existing provider flow and Project A permissions.
+
 Source code in this repository is not a record of what every installed app or
 deployed service currently supports.
 
