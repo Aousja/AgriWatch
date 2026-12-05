@@ -1,6 +1,8 @@
 # Hosted readiness and web integration - 2026-12-05
 
-Project A management read access works. The Authority SQL candidate now matches the hosted Firebase-only request owner and existing CMP defaults. Added protected web membership review and case actions in the tracked React application, and gated mobile submission for crop damage and irrigation with transactional retry protection. Production has no Authority schema or mobile farm workspace, and Project B lacks the required baseline. Hosted activation and signed-session demonstrations require an approved target and demo cohort. The previously installed language screen awaits manual acceptance. [Deployment order and rollback](supabase/proposals/HOSTED_AUTHORITY_HANDOFF.md)
+**Project A deployment is on hold at the recovery check.** The owner approved the reviewed schema batch for `gtbfmrefgwodphjurvdq`. The target, both SQL hashes, fresh preflight and catalog comparison matched. The backup listing returned no physical backups with PITR disabled. The logical dump could not run because Docker and Podman were unavailable. The schema batch was not sent. Pilot and mobile farm tables remain absent. No demo accounts, test complaints, enrollment or feature changes occurred. [Deployment readiness record](supabase/proposals/HOSTED_AUTHORITY_HANDOFF.md)
+
+Project A is the only hosted backend. Project B is outside the project and must remain untouched. The locally assembled, atomic Project A batch adds the missing farm and Authority objects with an initially empty pilot list. Component migrations, postflight, enrollment and rollback are documented. Schema execution and demo enrollment await approval. The previously installed language screen awaits manual acceptance. [Deployment order and rollback](supabase/proposals/HOSTED_AUTHORITY_HANDOFF.md)
 
 # Authority implementation and installed language update - 2026-12-04
 
@@ -24,7 +26,7 @@ Project A remains primary. Read-only management verification again returned HTTP
 
 # Physical-device correction stage - 2026-12-04
 
-This section supersedes earlier recovery-only status. Owner confirmed Project A (gtbfmrefgwodphjurvdq) as primary; Project B remains untouched pending inspection. Baseline checkpoint: 3f919a9. No push.
+Historical checkpoint: 3f919a9. The current owner decision limits AgriWatch to Project A and excludes any use of Project B.
 
 ## Confirmed root causes
 

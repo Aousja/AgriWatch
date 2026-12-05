@@ -1,10 +1,16 @@
 # Hosted Authority and farm readiness
 
-Read-only checks completed 2026-12-05 using the authenticated Supabase CLI. Project A (gtbfmrefgwodphjurvdq) is production. Project B (bvogzrgltxuswbegwayt) was inspected for table presence. Neither received schema or data writes.
+## Approved deployment readiness result
+
+The owner approved the hashed schema batch for Project A only. The CLI confirmed production project `gtbfmrefgwodphjurvdq`. The reviewed apply and rollback hashes matched. The fresh preflight returned no failures, and the catalog and saved legacy function comparison found no differences. Legacy baseline counts were 13 native Auth users, five complaints (three Firebase and two native), one mobile profile, one SQL access request and ten native farmer fields.
+
+Execution is paused at the owner's recovery prerequisite. The [Project A backup listing](https://supabase.com/docs/reference/cli/supabase-backups-list) reported no physical backups and PITR disabled. The logical dump attempt failed before producing an artifact because Docker and Podman were unavailable. The tested application rollback disables newly added APIs and preserves data, and does not replace a restorable database backup. Once a suitable Project A backup or recovery point is available, repeat the target, hash and read-only drift checks before executing the approved batch. Pilot enrollment and demo data require separate approval after successful deployment verification.
+
+Project A (gtbfmrefgwodphjurvdq) is AgriWatch's only hosted Supabase backend. Project B is excluded from AgriWatch and must remain untouched. Use the existing local PostgreSQL/PGlite infrastructure for isolated validation. This plan follows the read-only Project A inspection completed on 2026-12-05.
 
 | Area | Project A evidence | Deployment consequence |
 | --- | --- | --- |
-| Auth | 13 native Auth users. Provider rows include email and Google. Public policies validate the Firebase issuer and audience. Three Firebase-owned and two native-owned complaints exist. | Verify fresh signed sessions and the current management-side Firebase integration on the designated test target. Catalog checks do not exercise token validation. |
+| Auth | 13 native Auth users. Provider rows include email and Google. Public policies validate the Firebase issuer and audience. Three Firebase-owned and two native-owned complaints exist. | Keep both existing providers and verify fresh signed demo sessions in Project A after approval. Catalog checks do not exercise token validation. |
 | Profiles and farms | One mobile Firebase profile with the legacy role constraint. Ten native farmer fields protected by UUID owner RLS. The mobile workspace tables and RPCs are absent. | Keep the native farm separate. Stage the existing mobile migrations with trusted Firebase farmer profiles. |
 | Complaints | Existing UUID default and unique generated CMP reference. Separate native UUID and Firebase text ownership. Legacy status default Under Review. The live trigger accepts Crop Damage and Irrigation Shortage. | Use existing receipt defaults and accepted labels. Keep Authority statuses in the additive case tables. |
 | Requests | UUID request key, nullable Firebase UID and no native user_id. One row in the SQL table. Firestore is a separate request path. | Resolve only verified Firebase SQL request owners. Establish the request store for the test cohort before approval. |
@@ -12,15 +18,41 @@ Read-only checks completed 2026-12-05 using the authenticated Supabase CLI. Proj
 | History | The standard supabase_migrations schema is absent. Public catalog contains M08 report/PDMA assignment functions and lacks additive Authority or mobile farm objects. | Reconcile catalog state and record the hashes of the exact files applied. |
 | Web | The sibling agriwatch-web checkout has local edits and legacy admin/PDMA routes. The tracked staging/firebase-web app has the native Auth integration and separate Firebase sign-in preview. | Use the tested tracked app for staging. The deployed web revision was not independently established. |
 
-Project B lacks the shared complaints, SQL requests, mobile profiles, mobile farm and standard migration-history tables. It needs a reviewed baseline before these additive migrations can run.
+## Exact schema batch for approval
 
-## Approval and order of execution
+The batch starts with an empty, expiring server-side pilot registry. No new users, organizations, memberships, cases, or farm records are seeded. Existing Auth rows, names, profiles, reports and owner columns are preserved. A native web administrator needs both the existing allowlist grant and pilot enrollment for the new management operations. Authority users need enrolled provider identities and active memberships. The farm path needs an enrolled Firebase subject with an existing trusted farmer profile.
 
-1. Confirm an isolated target and explicitly authorize the demonstration accounts, organizations, bindings, memberships and complaints there. If choosing B, first review a schema-only baseline and target-specific Firebase and native Auth issuer configuration. The Authority SQL currently has Project A issuer constants. Verify and substitute the target's actual verified issuers before presenting its exact executable diff. Confirm the native OAuth callback and trusted identity provisioning path in that target.
-2. Capture the backup, expected UUID receipt defaults, report trigger, admin helper, SQL request owner columns, profile prerequisite and before counts for complaints, native fields and identities. Keep production clients on their existing flags.
-3. Apply 20261204_authority_workspace_v1.sql as one transaction in the approved environment after target-specific review. It adds the Authority schema, admin directory and transactional report submission RPC. It preserves existing complaint policies and owners. Provision bindings only after verified provider evidence. The server binding adapter is local source and needs a separately approved trusted staging entry point. Keep the existing Firestore approval endpoint intact and reconcile its request store before any cohort rollover.
-4. Check the existing farmer_workspace_preflight.sql and the trusted mobile profile prerequisite. Apply 20261203_farmer_workspace.sql, 20261204_farmer_workspace_hardening.sql and 20261205_farmer_workspace_retry.sql in that order for the approved farm cohort. The native UUID farm repository remains separate.
-5. Verify signed-session authorization, legacy direct SELECT denial for an unassigned NGO, cross-jurisdiction denial, and post-revocation denial. After checks pass, enable mobile ENABLE_AUTHORITY_MEMBERSHIPS and web VITE_ENABLE_AUTHORITY_WORKSPACE for the staged builds. For the crop-damage test, capture the original CMP receipt, request information in web, reply in mobile, record an investigation update, resolve and close in web, then check the same reference and history on mobile. Verify irrigation, PDMA escalation, pending fallback, explicit NGO transfer and replay using the same submission key. Relaunch the client and verify farm persistence and isolation between two signed-in test farmers.
-6. Present staged results and a separate production-target SQL/configuration diff for production approval.
+| Order | SQL source |
+| --- | --- |
+| 1 | [Catalog guard](../rollout/project_a_preflight.sql) |
+| 2 | [Empty pilot registry](../rollout/project_a_pilot_registry.sql) |
+| 3 | [Farm base](../migrations/20261203_farmer_workspace.sql) |
+| 4 | [Farm hardening](../migrations/20261204_farmer_workspace_hardening.sql) |
+| 5 | [Farm retry support](../migrations/20261205_farmer_workspace_retry.sql) |
+| 6 | [Farm pilot restriction](../rollout/project_a_farm_pilot.sql) |
+| 7 | [Authority schema and protected RPCs](20261204_authority_workspace_v1.sql) |
 
-Authority rollback uses authority_disable_v1.sql and the previous client builds with flags disabled. Retain additive audit, membership and receipt rows. Complaints created through the new path keep their CMP references and remain readable under the existing owner policies. Farm rollback disables the new mobile workspace for the cohort while preserving new fields and history for reconciliation. Legacy farm reads continue through their original repository.
+The assembler removes the component transaction wrappers and emits one transaction with lock and statement timeouts. This keeps intermediate farm grants invisible to clients. It aborts if any component fails. Project A already has the mobile profile prerequisite and legacy complaint infrastructure. This batch therefore skips profile creation, M08 rewrites, legacy request approval changes and the native farm schema. It does not depend on a managed migration-history table.
+
+Generate clean files locally using the following commands. They assemble files only.
+
+```powershell
+node scripts/project_a_rollout.cjs apply .local/project-a-pilot-apply-reviewed.sql
+node scripts/project_a_rollout.cjs rollback .local/project-a-pilot-rollback-reviewed.sql
+```
+
+Reviewed SHA-256 values:
+
+- Apply: `cebfb8992e151891f7f5264e8abcb57e763a128f7e0739715396079202947d3b`
+- Rollback: `4797cc2e128b42d7fbbab8bf8eb4433d9b2a0d660f26edf441a1294fabe94f5a`
+
+The Project A SELECT-only preflight returned zero failures. The local harness applied the exact assembled SQL, rejected a repeat application, preserved seeded legacy report/profile/native field data and the owner policy, and verified default denial, pilot expiry, and data retention after rollback.
+
+1. Obtain approval for the schema batch on Project A. Confirm backup availability, rerun the preflight via read-only SQL, record legacy counts and recheck the artifact SHA-256.
+2. Execute the approved apply artifact once through the authenticated CLI with explicit target `--remote=gtbfmrefgwodphjurvdq` and `--file .local/project-a-pilot-apply-reviewed.sql`. Keep all client flags off. Avoid a broad migration push that would replay legacy history.
+3. Run [postflight](../rollout/project_a_verify.sql) read-only against the same reference. The pilot, binding, case and workspace counts must be zero. Confirm legacy ownership counts, RLS, grants, RPC signatures and the un-enrolled client denials. Pause on any unexpected drift before enrollment.
+4. Obtain separate approval for the Project A demo cohort and limited writes. Use newly created, clearly labeled demo Farmer A and B, Citizen, Agriculture, Irrigation, PDMA reviewer and NGO identities, plus a specifically authorized existing web operator for administrative review. Do not give demo representatives legacy admin or PDMA grants. Record the exact provider subjects, action scopes, enrollment expiration, expected demo complaints and cleanup disposition privately. Use the existing isolated SQL request path for the named demo accounts, with tested reauthentication or an approved trusted adapter to verify both provider sessions before binding. Keep the live Firestore request endpoint intact.
+5. Verify signed identity resolution, owner/district checks, raw complaint read denial for NGO, scoped case projections, pending and revoked-session denials, anonymous and un-enrolled denials. Only then build demo clients with Authority flags enabled. The farm demo build needs ENABLE_FARM_PERSISTENCE and USE_SUPABASE_PROFILES enabled with trusted demo mobile profiles. If submitting institutional requests through SQL, enable USE_SUPABASE_ACCESS_REQUESTS only for that demo build. Existing distributed builds keep their configuration.
+6. Run the named demo workflows. On mobile, submit Crop Damage and Irrigation Shortage using the approved jurisdiction, compare the generated CMP reference in web case management, request information in web, reply in mobile, and verify investigation response, resolution and closure in mobile. Check the general-public and pending fallback paths, NGO explicit assignment and PDMA escalation. Replay the same submission ID and confirm a single record. Save distinct fields, irrigation schedules and history for two farmers. Restart and switch accounts to verify persistence and isolation.
+
+If rollback is needed, stop demo writes, restore the previous client builds or their disabled flags, and execute the separately reviewed rollback artifact. It disables all pilot enrollments, revokes the new Authority and farm entry points and preserves every receipt, binding, membership, audit event, field and watering record. Existing owner reads and native farm access use their original policies. Project A's existing web-only administration and the future AI work stay outside this rollout.

@@ -88,6 +88,7 @@ create table public.aw_membership_reviews (
 create function public.aw_account_id() returns uuid language sql stable security definer
 set search_path = pg_catalog, public as $$
  select i.account_id from public.aw_identities i where i.issuer=auth.jwt()->>'iss' and i.subject=auth.jwt()->>'sub'
+ and public.aw_pilot_allowed('authority')
  and auth.jwt()->>'role'='authenticated'
  and ((i.issuer='https://securetoken.google.com/agriwatch-pakistan'
        and auth.jwt()->>'aud'='agriwatch-pakistan'
@@ -112,6 +113,9 @@ begin
    if item->>'issuer' not in ('https://securetoken.google.com/agriwatch-pakistan',
        'https://gtbfmrefgwodphjurvdq.supabase.co/auth/v1') or coalesce(length(item->>'subject'),0)=0 then
      raise exception 'Unsupported verified identity'; end if;
+   if not exists (select 1 from public.aw_pilot_subjects p where p.issuer=item->>'issuer'
+     and p.subject=item->>'subject' and p.scope='authority' and p.enabled and p.expires_at>now()) then
+     raise exception 'Identity is not enrolled in the Authority pilot' using errcode='42501'; end if;
    select account_id into existing from public.aw_identities where issuer=item->>'issuer' and subject=item->>'subject';
    if existing is not null then
      if chosen is not null and chosen<>existing then raise exception 'Conflicting established identities; manual review required'; end if;
@@ -131,11 +135,13 @@ end $$;
 create function public.aw_active_member(member_id uuid) returns boolean language sql stable security definer
 set search_path=pg_catalog,public as $$
  select exists(select 1 from public.aw_memberships m join public.aw_organizations o on o.id=m.organization_id
- where m.id=member_id and m.active and (m.expires_at is null or m.expires_at>now()) and o.verified and o.active)
+ where m.id=member_id and m.active and (m.expires_at is null or m.expires_at>now()) and o.verified and o.active
+ and exists (select 1 from public.aw_identities i join public.aw_pilot_subjects p using (issuer,subject)
+   where i.account_id=m.account_id and p.scope='authority' and p.enabled and p.expires_at>now()))
 $$;
 create function public.aw_owns_complaint(case_id uuid) returns boolean language sql stable security definer
 set search_path=pg_catalog,public as $$
- select exists(select 1 from public.complaints c where c.id=case_id and (
+ select public.aw_pilot_allowed('authority') and exists(select 1 from public.complaints c where c.id=case_id and (
    (c.firebase_uid=auth.jwt()->>'sub' and c.user_id is null
     and auth.jwt()->>'iss'='https://securetoken.google.com/agriwatch-pakistan'
     and auth.jwt()->>'aud'='agriwatch-pakistan' and auth.jwt()->>'role'='authenticated'
@@ -310,6 +316,7 @@ declare actor text:=auth.jwt()->>'sub'; actor_issuer text:=auth.jwt()->>'iss';
  district_name text; category_label text; payload jsonb; receipt public.complaints; previous public.aw_submissions;
 begin
  if actor_issuer is distinct from 'https://securetoken.google.com/agriwatch-pakistan'
+   or public.aw_pilot_allowed('authority') is distinct from true
    or auth.jwt()->>'aud' is distinct from 'agriwatch-pakistan'
    or auth.jwt()->>'role' is distinct from 'authenticated'
    or coalesce(auth.jwt()->'firebase'->>'sign_in_provider','') in ('','anonymous')
@@ -382,6 +389,7 @@ returns uuid language plpgsql security definer set search_path=pg_catalog,public
 declare admin_id uuid; request_row jsonb; account uuid; member uuid; identity_issuer text; identity_subject text;
 begin
  if auth.jwt()->>'iss' is distinct from 'https://gtbfmrefgwodphjurvdq.supabase.co/auth/v1'
+  or public.aw_pilot_allowed('authority_admin') is distinct from true
   or auth.jwt()->>'aud' is distinct from 'authenticated' or auth.jwt()->>'role' is distinct from 'authenticated'
   or (auth.jwt()->>'is_anonymous') = 'true' then
    raise exception 'Protected native web administrator required' using errcode='42501'; end if;
@@ -394,6 +402,9 @@ begin
  -- website signup tables are separate legacy workflows, not identity proofs.
  identity_issuer:='https://securetoken.google.com/agriwatch-pakistan';
  identity_subject:=request_row->>'firebase_uid';
+ if not exists (select 1 from public.aw_pilot_subjects p where p.issuer=identity_issuer
+   and p.subject=identity_subject and p.scope='authority' and p.enabled and p.expires_at>now()) then
+   raise exception 'Request owner is not enrolled in the Authority pilot' using errcode='42501'; end if;
  select account_id into account from public.aw_identities where issuer=identity_issuer and subject=identity_subject;
  if account is null then raise exception 'Verify and bind applicant identity before approval'; end if;
  if exists(select 1 from public.aw_identities where account_id=account
@@ -422,6 +433,7 @@ create function public.aw_admin_directory_v1() returns jsonb language plpgsql st
 set search_path=pg_catalog,public as $$
 begin
  if auth.jwt()->>'iss' is distinct from 'https://gtbfmrefgwodphjurvdq.supabase.co/auth/v1'
+   or public.aw_pilot_allowed('authority_admin') is distinct from true
    or auth.jwt()->>'aud' is distinct from 'authenticated'
    or auth.jwt()->>'role' is distinct from 'authenticated'
    or (auth.jwt()->>'is_anonymous') = 'true'
@@ -447,6 +459,7 @@ create function public.aw_jurisdictions_v1() returns jsonb language sql stable s
 set search_path=pg_catalog,public as $$
  select coalesce(jsonb_agg(jsonb_build_object('id',id,'province',province,'district',district) order by province,district),'[]'::jsonb)
  from public.aw_jurisdictions
+ where public.aw_pilot_allowed('authority') or public.aw_pilot_allowed('authority_admin')
 $$;
 create function public.aw_report_reply_v1(case_id uuid, expected_revision integer, message text, request_id uuid)
 returns integer language plpgsql security definer set search_path=pg_catalog,public as $$

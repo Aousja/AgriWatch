@@ -1,6 +1,6 @@
 # Authority identity and workflow rollout candidate
 
-2026-12-05 update. [Hosted readiness and deployment order](HOSTED_AUTHORITY_HANDOFF.md) supersedes the earlier access and UI status below. Project A read access is verified. The reviewed candidate includes the web membership directory and dedicated, idempotent mobile submission RPC. The protected React routes are integrated locally, and both rollout flags remain gated.
+The [Project A-only plan](HOSTED_AUTHORITY_HANDOFF.md) supersedes the historical staging steps below. Validate in local PostgreSQL and deploy only the atomic Project A batch after approval. Project B is excluded from all use. The standalone Authority file depends on the batch's pilot registry.
 
 Status: local implementation and isolated database tests only. Project A is `gtbfmrefgwodphjurvdq`. Project B is untouched. The owner's architecture approval authorizes local work, not hosted execution. Do not run `supabase db push` against this proposal.
 
@@ -45,7 +45,7 @@ Prerequisites to reconcile against the catalog:
 ## Ordered staged execution after inventory and approval
 
 1. Export schema, policies, grants, function definitions, migration versions and a protected data backup. Retain current APK and web deployment. Record baseline counts/checksums for Auth identities, profiles, complaint IDs/CMP references and farm owners.
-2. Confirm an isolated staging target; do not assume Project B is disposable. Run this exact candidate in a transaction there after reconciling the prerequisites. No production migration command is currently authorized.
+2. Use the existing local PostgreSQL test harness for validation. The current Project A plan assembles this candidate with the farm migrations and server-side pilot controls.
 3. Provision reviewed test organizations, jurisdictions, verified subject bindings and pending request records. Preserve source issuer/subject and reviewer provenance. Do not bulk-map `officer` to arbitrary government departments or activate legacy NGO grants by inference.
 4. Use protected web approval for explicit memberships/capabilities. Verify rejected/pending/self-approval denial. Publish the staged web adapter `staging/firebase-web/src/supabase/authorityApi.js` only as part of an approved protected web integration; it is not automatically routed into the existing live dashboard.
 5. Build a staging client with `ENABLE_AUTHORITY_MEMBERSHIPS=true`. The installed personal-client build keeps this false. With the flag, profile loading reads active server memberships, the reporter detail gains the organization tracking/routing/reply panel, and personal workflows retain their existing retrieval paths. Legacy trusted `pdma_officer`/`ngo` accounts enter the new workspace but still need active server membership for any case access.

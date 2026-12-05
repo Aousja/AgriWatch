@@ -1,3 +1,11 @@
+# Project A deployment approval checks
+
+Approved deployment attempt: the CLI resolved Project A as `gtbfmrefgwodphjurvdq` and production. Both SHA-256 hashes matched. The rerun preflight returned zero failures. Comparison found no differences in 14 inspected relations, 44 policies, 15 RPC metadata entries and five legacy function definitions. The inspected column-grant query returned no rows in either snapshot, so it did not establish effective grants. Counts remained 13 native Auth users, three Firebase and two native complaints, one mobile profile, one SQL request and ten native fields.
+
+The recovery prerequisite did not pass. The backup listing contained no physical backups and PITR was disabled. The CLI attempted to initialize its dump login and failed before creating a logical dump because Docker and Podman were unavailable. No native PostgreSQL backup tool or WSL distribution was available. The approved DDL was not submitted and deployment postflight was not run. The Project A mobile configuration still has Authority, farm persistence, Supabase profile and Supabase request flags disabled. Project B was untouched.
+
+Project A's SELECT-only compatibility check returned zero failures. Local PGlite ran the assembled farm and Authority transaction and the assembled rollback. Verified an empty initial pilot, preserved legacy profile/report/native farm data and report policy, denied unenrolled and expired accounts, exercised scoped case workflow and farm retries, and preserved records after rollback. The independent farm restart test also passed. Project B was untouched. [Approval batch and hashes](supabase/proposals/HOSTED_AUTHORITY_HANDOFF.md)
+
 # Hosted readiness and local workflow verification - 2026-12-05
 
 Hosted read-only verification succeeded through the authenticated CLI on Project A. The inventory recorded Auth provider counts, UUID and Firebase report ownership, receipt defaults, SQL request ownership, profile and farm tables, legacy authorization policies/functions, and the absence of the standard migration-history schema. Project B's table-presence check found no shared baseline. [Hosted findings and approval boundaries](supabase/proposals/HOSTED_AUTHORITY_HANDOFF.md)

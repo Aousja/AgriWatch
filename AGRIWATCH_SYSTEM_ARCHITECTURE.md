@@ -1,6 +1,6 @@
 # AgriWatch system architecture
 
-2026-12-05 update. Management access to Project A is verified. The hosted catalog confirms separate Firebase and native complaint owner fields, a Firebase-only SQL request owner, and separate native farm data. The tracked React application now contains protected Organizations and Authority case routes. Both feature flags require an approved test target and signed-session checks before activation. [Hosted readiness and deployment order](supabase/proposals/HOSTED_AUTHORITY_HANDOFF.md)
+Project A is the only hosted backend for AgriWatch. Project B is outside the project and must remain untouched. The Project A catalog confirms separate Firebase and native complaint owners, a Firebase-only SQL request owner, and separate native farm data. Local PostgreSQL validates the combined rollout. Project A schema approval, demo enrollment and signed-session checks precede feature activation. [Exact batch and deployment order](supabase/proposals/HOSTED_AUTHORITY_HANDOFF.md)
 
 Updated 2026-12-04. Distinguish inspected source from hosted verification. This document does not authorize a production cutover.
 
@@ -83,7 +83,7 @@ Web navigation: operational Overview / Cases / regional monitoring / permitted A
 
 ### Backend work and approval boundary
 
-1. **Read-only inventory first:** inspect Project A catalog, RLS, table and column grants, security-definer function bodies/search paths, approval service, identity issuers, storage policies and deployed versions. Use `supabase/rollout/backend_inventory_read_only.sql`; authenticate management access locally before continuing. Do not use Project B as a disposable staging database without confirmation.
+1. **Read-only inventory first:** inspect Project A catalog, RLS, grants, function definitions, identity issuers, storage policies and deployed versions. Use the existing local database for migration tests. Project B is excluded from all AgriWatch work.
 2. **Reuse before adding:** map existing organization/member/jurisdiction structures if any. Otherwise propose minimal logical entities: organizations, memberships, membership capabilities/jurisdictions, versioned routing rules, case assignments, append-only case events/messages. Extend `access_requests` and approval runs. Do not create a separate complaints table or new authentication provider merely for this workflow.
 3. **Identity compatibility:** design the server-side membership subject resolver for existing Firebase and native Supabase sessions. UUID-only PDMA permissions cannot authorize an arbitrary Firebase UID. Reuse verified bindings only after review; no owner-ID rewriting, silent linking, claim mass-update or forced re-registration. Keep backend `admin` permissions distinct from account type.
 4. **Complaint contract:** additive category/location/routing and assignment fields, revision/idempotency key, reporter-visible responses, internal-note visibility, actor/time events. Existing `id`, `ref`, `user_id`, `firebase_uid`, historical category and action fields remain readable. Preserve current Reports query until both clients negotiate the extended contract.

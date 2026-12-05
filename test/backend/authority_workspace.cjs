@@ -1,23 +1,62 @@
 // Isolated PostgreSQL integration tests. Never contacts a hosted project.
 const {PGlite}=require('../../.local/auth-report-tests/node_modules/@electric-sql/pglite');
-const fs=require('node:fs');
 const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {assemble,deployment,rollback}=require('../../scripts/project_a_rollout.cjs');
 (async()=>{
  const db=new PGlite();
  await db.exec(`create role anon; create role authenticated; create role service_role;
  create schema auth; create function auth.jwt() returns jsonb language sql stable as $$select current_setting('request.jwt.claims',true)::jsonb$$;
+ create table auth.users(id uuid primary key);
  grant usage on schema auth to authenticated,anon;
  create table complaints(id uuid primary key default gen_random_uuid(),
  ref text unique not null default ('CMP-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,12))),
  firebase_uid text,user_id uuid,reporter_name text,reporter_role text,
- category text,district text,description text,created_at timestamptz default now());
+ category text,district text,description text,status text not null default 'Under Review',
+ created_at timestamptz default now());
  alter table complaints enable row level security;
  create table access_requests(id uuid primary key, firebase_uid text,status text not null);
+ alter table access_requests enable row level security;
+ create table mobile_firebase_profiles(firebase_uid text primary key, role text not null, name text);
+ alter table mobile_firebase_profiles enable row level security;
+ create table farmer_fields(id uuid primary key default gen_random_uuid(),user_id uuid not null,field_name text not null);
+ alter table farmer_fields enable row level security;
  create function is_agriwatch_admin(candidate uuid) returns boolean language sql as
- $$select candidate='90000000-0000-4000-8000-000000000001'::uuid$$;`);
- await db.exec(fs.readFileSync('supabase/proposals/20261204_authority_workspace_v1.sql','utf8'));
+ $$select candidate='90000000-0000-4000-8000-000000000001'::uuid$$;
+ create function agriwatch_complaints_web_uid_v1() returns uuid language sql as
+ $$select case when auth.jwt()->>'iss'='https://gtbfmrefgwodphjurvdq.supabase.co/auth/v1' then (auth.jwt()->>'sub')::uuid end$$;
+ create function agriwatch_report_pdma_read_v1(uuid,text,timestamptz) returns boolean language sql as $$select false$$;
+ grant select on complaints to authenticated;
+ create policy "M08 complaint owner admin or assigned PDMA read" on complaints for select to authenticated
+ using (public.is_agriwatch_admin(public.agriwatch_complaints_web_uid_v1())
+   or (firebase_uid is null and user_id=public.agriwatch_complaints_web_uid_v1())
+   or (user_id is null and firebase_uid=auth.jwt()->>'sub' and auth.jwt()->>'iss'='https://securetoken.google.com/agriwatch-pakistan'));
+ insert into complaints(ref,firebase_uid,reporter_name,category,district) values
+ ('CMP-LEGACY','legacy-owner','Legacy Person','Crop Damage','Lahore');
+ insert into farmer_fields(user_id,field_name) values('80000000-0000-4000-8000-000000000001','Native legacy field');
+ insert into mobile_firebase_profiles values('legacy-owner','farmer','Legacy Person'),('pilot-farm','farmer','Demo Farmer');`);
+ const legacy = async()=> (await db.query(`select
+   (select to_jsonb(c) from complaints c where ref='CMP-LEGACY') complaint,
+   (select to_jsonb(f) from farmer_fields f limit 1) field,
+   (select to_jsonb(p) from mobile_firebase_profiles p where firebase_uid='legacy-owner') profile,
+   (select qual from pg_policies where tablename='complaints' and policyname='M08 complaint owner admin or assigned PDMA read') policy`)).rows[0];
+ const before=await legacy();
+ await db.exec(assemble(deployment));
+ assert.deepEqual(await legacy(),before);
+ const postflight=readFileSync('supabase/rollout/project_a_verify.sql','utf8');
+ const verified=(await db.query(postflight)).rows[0];
+ for(const k of ['enrolled_subject_scopes','canonical_bindings','authority_cases','mobile_workspaces']) assert.equal(Number(verified[k]),0);
+ for(const k of ['public_enrollment_access','service_enrollment_access','direct_farm_writes','anonymous_authority_rpc','public_binding_rpc']) assert.equal(verified[k],false);
+ for(const k of ['new_table_rls','service_binding_rpc']) assert.equal(verified[k],true);
+ await assert.rejects(db.exec(assemble(deployment)),/unmodified/);
+ await db.exec('rollback');
  const fb='https://securetoken.google.com/agriwatch-pakistan',native='https://gtbfmrefgwodphjurvdq.supabase.co/auth/v1';
  const bind=async(proofs)=> (await db.query('select aw_bind_verified_identities_v1($1,$2,$3) id',[JSON.stringify(proofs),'authority','local-test-verifier'])).rows[0].id;
+ await assert.rejects(bind([{issuer:fb,subject:'legacy-owner'}]),/not enrolled/);
+ for (const subject of ['officer','ngo','outsider','reporter']) {
+   await db.query("insert into aw_pilot_subjects(issuer,subject,scope,expires_at) values($1,$2,'authority',now()+interval '1 day')",[fb,subject]);
+ }
+ await db.query("insert into aw_pilot_subjects(issuer,subject,scope,expires_at) values($1,'00000000-0000-4000-8000-000000000001','authority',now()+interval '1 day'),($1,'90000000-0000-4000-8000-000000000001','authority_admin',now()+interval '1 day'),($2,'pilot-farm','farm',now()+interval '1 day')",[native,fb]);
  const officer=await bind([{issuer:fb,subject:'officer'},{issuer:native,subject:'00000000-0000-4000-8000-000000000001'}]);
  assert.equal(await bind([{issuer:fb,subject:'officer'}]),officer);
  const ngo=await bind([{issuer:fb,subject:'ngo'}]);
@@ -46,6 +85,19 @@ const assert=require('node:assert/strict');
    try{return await fn();}finally{await db.exec('reset role');}
  }
  const rpc=async(name,args=[])=> (await db.query(`select ${name}(${args.map((_,i)=>'$'+(i+1)).join(',')}) result`,args)).rows[0].result;
+ await as('legacy-owner',async()=>{
+   assert.equal((await db.query("select count(*)::int n from complaints where ref='CMP-LEGACY'")).rows[0].n,1);
+   await assert.rejects(rpc('aw_route_new_report_v1',[before.complaint.id]),/owner required/);
+   await assert.rejects(rpc('read_farmer_workspace'),/Enrolled Firebase farmer required/);
+   await assert.rejects(rpc('aw_submit_report_v1',['40000000-0000-4000-8000-000000000100','crop_damage','punjab-lahore','Legacy reporter cannot enter the pilot.','Legacy Person','farmer']));
+ });
+ await as('pilot-farm',async()=>{
+   const inputs=[0,JSON.stringify([{id:'demo-field',name:'Demo field',crop:'Wheat',area_acres:null}]),'[]','[]'];
+   assert.equal(Number(await rpc('save_farmer_workspace',inputs)),1);
+   assert.equal(Number(await rpc('save_farmer_workspace',inputs)),1);
+   assert.equal((await rpc('read_farmer_workspace')).fields[0].id,'demo-field');
+   await assert.rejects(db.exec("update aw_pilot_subjects set enabled=true"));
+ });
  const rows=()=>rpc('aw_cases_v1',[member]);
  await as('officer',async()=>{
    assert.equal((await rpc('aw_workspace_v1')).memberships.length,1);
@@ -64,7 +116,7 @@ const assert=require('node:assert/strict');
    assert.equal((await rpc('aw_route_case_v1',[caseA,'crop_damage','punjab-lahore'])).status,'Assigned');
  });
  await as('outsider',async()=>{assert.equal((await rows()).length,0);await assert.rejects(rpc('aw_report_tracking_v1',[caseA]));});
- await as('ngo',async()=>{assert.equal((await rpc('aw_cases_v1',[ngoMember])).length,0);await assert.rejects(db.query('select * from complaints'));});
+ await as('ngo',async()=>{assert.equal((await rpc('aw_cases_v1',[ngoMember])).length,0);assert.equal((await db.query('select * from complaints')).rows.length,0);});
  const action=(kind,rev,key,note='Recorded action',dest=null,who=member)=>rpc('aw_case_action_v1',[caseA,who,rev,kind,note,key,dest]);
  const key=i=>'40000000-0000-4000-8000-'+String(i).padStart(12,'0');
  await as('officer',async()=>{
@@ -160,12 +212,17 @@ const assert=require('node:assert/strict');
    assert.equal(visible[0].ref,irrigation.ref);
    assert.equal(visible[0].transfer_to_me,true);
  });
+ await db.query("update aw_pilot_subjects set expires_at=now()-interval '1 second' where issuer=$1 and subject='outsider'",[fb]);
+ await as('outsider',async()=>assert.equal((await rpc('aw_cases_v1',[crossDistrict])).length,0));
  await db.exec('set role anon');await assert.rejects(rpc('aw_workspace_v1'));await db.exec('reset role');
  assert.equal((await db.query('select ref from complaints where id=$1',[caseA])).rows[0].ref,'CMP-EXISTING-A');
  assert.equal((await db.query('select count(*)::int n from aw_accounts')).rows[0].n,3);
- await db.exec(fs.readFileSync('supabase/proposals/authority_disable_v1.sql','utf8'));
+ await db.exec(assemble(rollback));
  await as('officer',()=>assert.rejects(rpc('aw_workspace_v1')));
- assert.equal((await db.query('select count(*)::int n from complaints')).rows[0].n,4);
+ await as('pilot-farm',()=>assert.rejects(rpc('read_farmer_workspace')));
+ assert.deepEqual(await legacy(),before);
+ assert.equal((await db.query('select count(*)::int n from complaints')).rows[0].n,5);
+ assert.equal((await db.query('select count(*)::int n from farm_fields')).rows[0].n,1);
  assert.ok((await db.query('select count(*)::int n from aw_case_events')).rows[0].n>0);
  await db.close();console.log('PASS: identity compatibility, conflict rejection, RPC isolation, routing/fallback, NGO scope, transitions, retry/revision, tracking, transfer and revocation');
 })().catch(error=>{console.error(error);process.exitCode=1;});

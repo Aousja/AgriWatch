@@ -1,6 +1,6 @@
 # Backend consolidation decision and rollout plan
 
-2026-12-05 update. Authenticated read-only inspection restored Project A catalog access. This supersedes earlier HTTP 401 findings. The three mobile farm migrations are absent by catalog evidence and depend on trusted Firebase mobile profiles. The ten existing native farmer-field rows retain UUID ownership. Project B lacks the identified shared baseline. No hosted objects or records changed. [Catalog findings and approval sequence](supabase/proposals/HOSTED_AUTHORITY_HANDOFF.md)
+Project A is the only hosted backend. Project B is outside AgriWatch and must remain untouched. Local PostgreSQL provides isolated migration testing. The three mobile farm migrations are absent from Project A and depend on trusted Firebase mobile profiles. The ten existing native farmer-field rows retain UUID ownership. The older exploration below is historical. [Project A-only approval sequence](supabase/proposals/HOSTED_AUTHORITY_HANDOFF.md)
 
 Updated 2026-12-04. Status: PARTIALLY IMPLEMENTED (investigation and design); hosted identity/profile migration NOT IMPLEMENTED.
 
@@ -8,7 +8,7 @@ The owner confirmed Project A as primary. The configured APK has since been upda
 
 ## Owner decision during this stage
 
-The owner confirmed Project A as the primary shared backend. Project B is only a potential staging environment, subject to inspection proving no conflicting users/data/dependencies. Do not modify, migrate, reset or delete B. The owner will restore local management access; then inspect both projects read-only and present the concrete deployment plan before consequential hosted changes. This confirmation supersedes the provisional recommendation below, but does not authorize migrations or test-account/report creation.
+The current decision is Project A only. Use local fixtures for validation and seek approval for the exact Project A schema and demo steps. The comparison below records prior investigation only.
 
 ## Evidence-based comparison
 
@@ -21,7 +21,7 @@ The owner confirmed Project A as the primary shared backend. Project B is only a
 | Fresh management metadata probe | HTTP 401 | HTTP 401 |
 | Hosted users, policies, migrations, buckets, functions | Not freshly inventoried; cannot certify from source | Unknown; must not label legacy or disposable |
 
-Recommendation: retain A for the immediate mobile repair because it is the existing configured service. Provisionally prefer A for consolidation because the inspected applications already depend on it. This is NOT approval to migrate B, change identities, switch profile flags or apply SQL. Final target selection requires an authenticated inventory of both projects and owner confirmation of their responsibilities.
+The comparison predates the Project A-only decision and creates no follow-up work for Project B.
 
 ## Immediate Reports repair
 
@@ -30,9 +30,9 @@ The connected Redmi's Flutter log reports `list SELECT not sent`, `urlConfigured
 ## Read-only prerequisites
 
 1. Owner authenticates a Supabase dashboard/CLI locally or refreshes the saved management credential through a secure local mechanism. Never paste secrets into chat or Git.
-2. Execute `supabase/rollout/backend_inventory_read_only.sql` separately on A and B. Export schema metadata, not private report bodies or raw credentials. Confirm auth providers, third-party Firebase trust, storage policies and Edge Functions through authenticated management/dashboard views.
+2. Run the read-only inventory against Project A as needed. Export schema metadata. Confirm auth providers, third-party Firebase trust, storage policies and Edge Functions through authenticated management views.
 3. Record project purpose/environment, schema versions, account/profile counts, ownership types and dependent deployments. Inspect existing CMP compatibility and migration history before applying any migration.
-4. Confirm a staging target. Neither shared project is presumed disposable; a Vercel preview is not database isolation.
+4. Validate migrations in local PostgreSQL. Use the empty, server-side demo cohort gate for Project A rollout.
 
 ## Phased identity and profile consolidation
 
@@ -58,7 +58,7 @@ Validate two farmers and a citizen with real signed tokens: create/read/edit/del
 
 ## Exact owner decisions needed
 
-- Identify each project's purpose and confirm the intended staging target after inventory.
+- Approve the exact Project A schema batch and separately authorize named demonstration accounts and writes.
 - Restore local management authorization; no secret values in chat.
 - Approve a specific migration batch only after its preflight and diff are available.
 - Authorize disposable hosted accounts/reports and controlled status-transition tests in the confirmed environment.
