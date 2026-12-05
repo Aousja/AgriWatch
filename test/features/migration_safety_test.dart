@@ -11,6 +11,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:agriwatch/features/explore/models/explore_geography.dart';
 import 'package:agriwatch/features/auth/screens/password_recovery_screen.dart';
+import 'package:agriwatch/features/auth/screens/phone_screen.dart';
 import 'package:agriwatch/features/auth/widgets/confirm_sign_out.dart';
 import 'package:agriwatch/features/home/home_screen.dart';
 import 'package:agriwatch/features/profile/models/user_profile.dart';
@@ -61,6 +62,45 @@ void main() {
       expect(signedOut, true);
     },
   );
+
+  testWidgets('confirmed logout replaces the workspace with sign-in', (
+    tester,
+  ) async {
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigator,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => signOutToAuthentication(
+                context,
+                signOut: () async {
+                  // Simulate an auth listener replacing the workspace first.
+                  navigator.currentState!.pushReplacement<void, void>(
+                    PageRouteBuilder<void>(
+                      pageBuilder: (_, _, _) =>
+                          const Scaffold(body: Text('Signed out')),
+                      transitionDuration: Duration.zero,
+                    ),
+                  );
+                  await Future<void>.delayed(const Duration(milliseconds: 50));
+                },
+              ),
+              child: const Text('Leave workspace'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Leave workspace'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<PhoneScreen>(find.byType(PhoneScreen)).mode, 'signIn');
+    expect(navigator.currentState!.canPop(), isFalse);
+    expect(find.text('Leave workspace'), findsNothing);
+  });
 
   testWidgets(
     'recovery waits for the real operation and preserves email on failure',

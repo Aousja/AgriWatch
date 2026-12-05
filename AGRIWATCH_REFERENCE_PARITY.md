@@ -1,3 +1,13 @@
+# Physical feedback corrections - 2026-12-04
+
+Individual improvements implemented; full Figma parity remains PARTIALLY IMPLEMENTED. Language retains 230x230 logo, existing branding/navigation; heading 26, support 15, option labels 17, primary label 15.5, minimum action height 52, reduced gaps and padding. Width/text-scale tests pass at 320/393 and 1/1.5/2. No global typography reduction. Home greets both roles by registered first name with neutral missing-name handling. Profile reduces unsupported/duplicate actions and adds role-gated shortcuts using the existing workspace. Four-tab dock, ivory/forest/sage palette, fonts and native status bar remain.
+
+Profile disposition: retained avatar/name/role/district/edit/reports/language/privacy/Help/About/logout; retained honest unavailable notifications information; moved institutional access and linked sign-ins/recovery under Account & Security; removed visible nonfunctional Refer a Farmer/Change phone; hid bridge diagnostics behind explicit developer flag; removed redundant manual refresh from main profile. Existing backend services are preserved. Account-only Settings hides duplicate Preferences/Support/Session groups. Farmer shortcuts are absent for Citizens.
+
+Phone is connected, but Android denies automated input injection. Physical after-update English/Urdu layout checks are pending owner-assisted navigation. Local widget success does not certify phone interaction or complete screenshot parity.
+
+---
+
 # AgriWatch reference parity review
 
 ## Continuation acceptance — 2026-12-04

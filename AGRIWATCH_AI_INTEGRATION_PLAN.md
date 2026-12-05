@@ -1,3 +1,9 @@
+# Current integration boundary - 2026-12-04
+
+Physical-device corrections do not depend on AI. Existing EnvironmentalRepository and 126 boundaries remain unchanged. The V2 exports, reviewed crosswalk, per-indicator coverage and actual response fixtures are still required. ERA5-Land, CHIRPS, MODIS, SMAP and Sentinel-2 are pipeline context; NASA IMERG and NOAA forecast sources were additionally reported by the owner, not verified deployed APIs. No production model/schema is assumed. No observations, recommendations, warnings or forecasts were fabricated. General authenticated advisory remains separate from future environmental/model integration.
+
+---
+
 # AgriWatch provisional AI and observation integration plan
 
 ## Authoritative geographic handoff — 2026-12-04

@@ -1,8 +1,24 @@
 import 'package:flutter/material.dart';
 import '../../../core/design/app_design.dart';
 import '../services/firebase_auth_service.dart';
+import '../screens/phone_screen.dart';
 
 bool _signOutInProgress = false;
+
+Future<void> signOutToAuthentication(
+  BuildContext context, {
+  Future<void> Function()? signOut,
+}) async {
+  // Auth listeners can unmount the profile while Firebase signs out.
+  final navigator = Navigator.of(context, rootNavigator: true);
+  if (!await confirmSignOut(context, signOut: signOut) || !navigator.mounted) {
+    return;
+  }
+  navigator.pushAndRemoveUntil<void>(
+    MaterialPageRoute(builder: (_) => const PhoneScreen(mode: 'signIn')),
+    (_) => false,
+  );
+}
 
 Future<bool> confirmSignOut(
   BuildContext context, {

@@ -1,3 +1,13 @@
+# Current backend decision - 2026-12-04
+
+Owner confirmed Project A as primary for mobile/web. B is only potential staging; do not modify until read-only inspection establishes safety. Fresh saved-management credential requests return 401 for both. Owner will restore local CLI/dashboard access. See AGRIWATCH_BACKEND_CONSOLIDATION.md for reviewed sequence, identity/profile preservation and rollback; supabase/rollout/backend_inventory_read_only.sql is additive read-only tooling, not a migration.
+
+Immediate Reports failure was missing compiled Supabase URL/key, not a demonstrated RLS/schema defect. Correct it through configured builds; retain existing Firebase bridge, ownership filters and CMP contract. No hosted migrations, profile/auth cutover, credentials, test account creation, report submission/status writes or role grants were changed in this stage. A real authenticated report read on the updated phone is required before claiming repair verified.
+
+Existing Firebase-token farm SQL is not automatically native-Supabase UUID compatible. Canonical identity support needs an additive verified mapping and reviewed policies, not weakening issuer/role checks. Future categories, institutional state machine, private photos, notifications and canonical identity entities are proposals in AGRIWATCH_REPORTING_WORKFLOW.md and AGRIWATCH_SYSTEM_ARCHITECTURE.md, not operational government integrations.
+
+---
+
 # Backend requirements and approved farm storage
 
 ## Current authorized continuation — 2026-12-04

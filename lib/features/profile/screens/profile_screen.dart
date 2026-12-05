@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:agriwatch/core/design/app_icons.dart';
 
 import '../../../core/design/app_design.dart';
-import '../../auth/screens/welcome_screen.dart';
 import '../../auth/widgets/confirm_sign_out.dart';
 import '../../language/language_screen.dart';
 import '../../complaints/screens/complaints_screen.dart';
@@ -713,11 +712,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _signOut(BuildContext context) async {
-    if (!await confirmSignOut(context)) return;
-    if (!context.mounted) return;
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const WelcomeScreen()),
-      (_) => false,
-    );
+    await signOutToAuthentication(context);
   }
 }

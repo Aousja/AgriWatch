@@ -6,7 +6,6 @@ import '../../../core/config/supabase_config.dart';
 import '../../../core/design/app_design.dart';
 import '../../../core/services/supabase_bridge.dart';
 import '../../auth/screens/linked_sign_in_methods_screen.dart';
-import '../../auth/screens/welcome_screen.dart';
 import '../../auth/screens/password_recovery_screen.dart';
 import '../../auth/widgets/confirm_sign_out.dart';
 import '../../language/language_screen.dart';
@@ -318,11 +317,6 @@ class SettingsScreen extends StatelessWidget {
   }
 
   Future<void> _signOut(BuildContext context) async {
-    if (!await confirmSignOut(context)) return;
-    if (!context.mounted) return;
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const WelcomeScreen()),
-      (_) => false,
-    );
+    await signOutToAuthentication(context);
   }
 }
