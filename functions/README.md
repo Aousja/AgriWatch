@@ -39,3 +39,13 @@ Local verification: `npm test` in this directory. See
 **Do not apply migration 6 or the M08 finalization script.** The new standalone
 status-permission migration does not depend on migration 6. Existing-user claim
 backfill is a production write requiring separate review; do not run it as a test.
+
+### Supabase account phone verification
+
+The mobile Supabase Auth preview uses the `verifyAccountPhone` HTTPS function
+after Firebase verifies an SMS code. Deploy that function to the mobile Firebase
+project with `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` configured, and set
+`PHONE_VERIFICATION_URL` in the preview build to its HTTPS endpoint. The function
+validates the Supabase session and recent Firebase phone proof and confirms the
+number on the signed-in Supabase account. A number already attached to a different
+account must be handled through account recovery.

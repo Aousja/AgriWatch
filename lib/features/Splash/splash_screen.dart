@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../core/config/app_config.dart';
 import '../../core/design/app_design.dart';
 import '../../core/services/local_storage_service.dart';
 import '../auth/auth_gate.dart';
+import '../auth/services/supabase_account.dart';
 import '../language/language_screen.dart';
 import '../auth/screens/welcome_screen.dart';
 
@@ -87,7 +87,7 @@ class _SplashScreenState extends State<SplashScreen> {
     if (!mounted || _hasNavigated) return;
     _hasNavigated = true;
 
-    final currentUser = FirebaseAuth.instance.currentUser;
+    final currentUser = SupabaseAccount.currentId;
     final Widget nextScreen;
 
     if (!AppConfig.forceLoginScreenOnStartup && currentUser != null) {

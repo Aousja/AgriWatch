@@ -9,6 +9,13 @@ class SupabaseConfig {
 
   static const String url = String.fromEnvironment('SUPABASE_URL');
 
+  static const bool useNativeAuth = bool.fromEnvironment(
+    'USE_NATIVE_SUPABASE_AUTH',
+  );
+  static const String phoneVerificationUrl = String.fromEnvironment(
+    'PHONE_VERIFICATION_URL',
+  );
+
   /// Keep Firestore profile reads/writes active until the mobile Supabase
   /// profile table has been applied and verified on a phone.
   static const bool useSupabaseProfiles = bool.fromEnvironment(

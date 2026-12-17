@@ -1,13 +1,18 @@
-import 'package:firebase_auth/firebase_auth.dart';
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart' hide OAuthProvider;
 import 'package:flutter/material.dart';
 import 'package:agriwatch/core/design/app_icons.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/design/app_colors.dart';
 import '../../../core/design/app_typography.dart';
 import '../../../core/services/local_storage_service.dart';
 import '../../../core/utils/phone_utils.dart';
+import '../../../core/config/supabase_config.dart';
 import '../auth_gate.dart';
 import '../services/firebase_auth_service.dart';
+import '../services/supabase_account.dart';
 import '../widgets/auth_textfield.dart';
 import '../widgets/google_logo_icon.dart';
 import 'email_auth_screen.dart';
@@ -25,6 +30,8 @@ class PhoneScreen extends StatefulWidget {
 class _PhoneScreenState extends State<PhoneScreen> {
   final TextEditingController phoneController = TextEditingController();
   bool isLoading = false;
+  StreamSubscription<AuthState>? _oauthSubscription;
+  bool _openingAccount = false;
 
   bool get _isUrdu => LocalStorageService.getLanguage() == 'ur';
   bool get isValid => PhoneUtils.isValid(phoneController.text);
@@ -34,12 +41,23 @@ class _PhoneScreenState extends State<PhoneScreen> {
   void initState() {
     super.initState();
     phoneController.addListener(_onPhoneChanged);
+    if (SupabaseConfig.useNativeAuth && SupabaseConfig.isConfigured) {
+      _oauthSubscription = SupabaseAccount.auth.onAuthStateChange.listen((change) {
+        if (change.event == AuthChangeEvent.signedIn &&
+            change.session != null && mounted && ModalRoute.of(context)?.isCurrent == true) {
+          _openSupabaseAccount();
+        }
+      }, onError: (Object _) {
+        if (mounted) setState(() => isLoading = false);
+      });
+    }
   }
 
   void _onPhoneChanged() => setState(() {});
 
   @override
   void dispose() {
+    _oauthSubscription?.cancel();
     phoneController
       ..removeListener(_onPhoneChanged)
       ..dispose();
@@ -92,6 +110,16 @@ class _PhoneScreenState extends State<PhoneScreen> {
     final messenger = ScaffoldMessenger.maybeOf(context);
     final navigator = Navigator.of(context);
     try {
+      if (SupabaseConfig.useNativeAuth) {
+        final launched = await SupabaseAccount.auth.signInWithOAuth(
+          OAuthProvider.google,
+          redirectTo: SupabaseAccount.redirect,
+        );
+        if (!launched && mounted) {
+          messenger?.showSnackBar(const SnackBar(content: Text('Unable to open Google sign-in.')));
+        }
+        return;
+      }
       final credential = await FirebaseAuthService.instance.signInWithGoogle();
       if (!mounted) return;
       if (credential == null) {
@@ -158,6 +186,16 @@ class _PhoneScreenState extends State<PhoneScreen> {
     }
   }
 
+  Future<void> _openSupabaseAccount() async {
+    if (_openingAccount) return;
+    _openingAccount = true;
+    await LocalStorageService.setLoggedIn(true);
+    if (!mounted) return;
+    Navigator.pushAndRemoveUntil(
+      context, MaterialPageRoute(builder: (_) => const AuthGate()), (_) => false,
+    );
+  }
+
   Future<void> _toggleLanguage() async {
     await LocalStorageService.setLanguage(_isUrdu ? 'en' : 'ur');
     if (mounted) setState(() {});
@@ -188,7 +226,10 @@ class _PhoneScreenState extends State<PhoneScreen> {
           ? '\u0627\u067e\u0646\u06d2 \u0627\u06af\u0631\u06cc \u0648\u0627\u0686 \u0627\u06a9\u0627\u0624\u0646\u0679 \u0645\u06cc\u06ba \u062f\u0627\u062e\u0644 \u06c1\u0648\u06ba'
           : '\u0627\u067e\u0646\u0627 \u0627\u06af\u0631\u06cc \u0648\u0627\u0686 \u0627\u06a9\u0627\u0624\u0646\u0679 \u0628\u0646\u0627\u0626\u06cc\u06ba',
     );
-    final copy = _copy(
+    final copy = SupabaseConfig.useNativeAuth ? _copy(
+      'Use the same Google or email account you use on the AgriWatch website.',
+      'وہی گوگل یا ای میل اکاؤنٹ استعمال کریں جو آپ ایگری واچ ویب سائٹ پر استعمال کرتے ہیں۔',
+    ) : _copy(
       _isSignIn
           ? "Use your Pakistani mobile number and we'll send a secure sign-in code."
           : "Start with your Pakistani mobile number. No password needed—we'll send a one-time SMS code.",
@@ -239,10 +280,12 @@ class _PhoneScreenState extends State<PhoneScreen> {
                       style: (_isUrdu ? _urduStyle.copyWith(fontSize: 12, color: AppColors.inkSoft) : AppTypography.bodyCopy.copyWith(color: AppColors.inkSoft)),
                     ),
                     const SizedBox(height: 18),
-                    _authCard(),
-                    const SizedBox(height: 17),
-                    _divider(),
-                    const SizedBox(height: 12),
+                    if (!SupabaseConfig.useNativeAuth) ...[
+                      _authCard(),
+                      const SizedBox(height: 17),
+                      _divider(),
+                      const SizedBox(height: 12),
+                    ],
                     Row(
                       children: [
                         Expanded(child: _socialButton(google: true)),

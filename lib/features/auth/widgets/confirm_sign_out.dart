@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../core/design/app_design.dart';
 import '../../../core/services/push_notification_service.dart';
 import '../services/firebase_auth_service.dart';
+import '../../../core/config/supabase_config.dart';
+import '../services/supabase_account.dart';
 import '../screens/phone_screen.dart';
 
 bool _signOutInProgress = false;
@@ -57,7 +59,10 @@ Future<bool> confirmSignOut(
     if (PushNotificationService.enabled.value) {
       await PushNotificationService.disable();
     }
-    await (signOut ?? FirebaseAuthService.instance.signOut)();
+    await (signOut ??
+        (SupabaseConfig.useNativeAuth
+            ? SupabaseAccount.auth.signOut
+            : FirebaseAuthService.instance.signOut))();
     return true;
   } catch (_) {
     if (context.mounted) {

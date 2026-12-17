@@ -81,15 +81,16 @@ test('M08 preflights and replaces the three confirmed live policies in one trans
   assert.doesNotMatch(migration, /drop table public\.complaints|delete from public\.complaints/i);
 });
 
-test('mobile insert relies on nullable user_id and generated ref/status defaults', () => {
+test('mobile insert selects the owner column for its auth provider and uses generated defaults', () => {
   const mobile = fs.readFileSync(path.join(
     __dirname,
     '../../lib/features/complaints/repositories/supabase_complaint_repository.dart',
   ), 'utf8');
   const insert = mobile.slice(mobile.indexOf('.insert({'), mobile.indexOf('})', mobile.indexOf('.insert({')));
-  assert.match(insert, /'firebase_uid': owner/);
+  assert.match(mobile, /SupabaseConfig\.useNativeAuth\s*\? 'user_id'\s*:\s*'firebase_uid'/);
+  assert.match(insert, /_ownerColumn: owner/);
   assert.match(insert, /'crop_type': cropType\.trim\(\)/);
-  assert.doesNotMatch(insert, /'user_id'|'ref'|'status'/);
+  assert.doesNotMatch(insert, /'ref'|'status'/);
   assert.match(migration, /alter table public\.complaints alter column ref set default/);
   assert.match(migration, /status_default not in \('''Under Review''::text', '''Under Review'''\)/);
 });

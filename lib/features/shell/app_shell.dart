@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:agriwatch/core/design/app_icons.dart';
 
@@ -13,6 +12,7 @@ import '../profile/services/user_profile_service.dart';
 import 'shell_profile_view.dart';
 import '../../core/services/local_storage_service.dart';
 import '../authority/authority_workspace.dart';
+import '../auth/services/supabase_account.dart';
 
 class AppShell extends StatefulWidget {
   final Future<UserProfile?> Function(bool forceRefresh)? profileLoader;
@@ -26,7 +26,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   int _selectedIndex = 0;
   final _homeKey = GlobalKey<HomeScreenState>();
   late Future<UserProfile?> _profileFuture;
-  StreamSubscription<User?>? _sessionSubscription;
+  StreamSubscription<String?>? _sessionSubscription;
   bool _profileLoading = false;
   String? _accountUid;
   bool _wasBackgrounded = false;
@@ -36,24 +36,22 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _accountUid = widget.profileLoader == null
-        ? FirebaseAuth.instance.currentUser?.uid
+        ? SupabaseAccount.currentId
         : null;
     _profileFuture = _readProfile(false, 'startup');
     if (widget.profileLoader == null) {
       var firstEvent = true;
-      _sessionSubscription = FirebaseAuth.instance.idTokenChanges().listen((
-        user,
-      ) {
+      _sessionSubscription = SupabaseAccount.accountChanges.listen((accountId) {
         if (!mounted) return;
         // Firebase immediately emits the current session on subscription.
         if (firstEvent) {
           firstEvent = false;
-          if (user?.uid == _accountUid) return;
+          if (accountId == _accountUid) return;
         }
-        if (user?.uid != _accountUid) {
-          _accountUid = user?.uid;
+        if (accountId != _accountUid) {
+          _accountUid = accountId;
           _refreshProfile(reason: 'account-change', replacePending: true);
-        } else if (user != null) {
+        } else if (accountId != null) {
           _refreshProfile(reason: 'token-change');
         }
       });
@@ -64,20 +62,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (widget.profileLoader != null) {
       return widget.profileLoader!(forceRefresh);
     }
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) return Future.error(StateError('Session unavailable'));
-    return _fetchCurrentProfile(
-      user,
-      forceRefresh,
-    ).timeout(const Duration(seconds: 10));
-  }
-
-  Future<UserProfile?> _fetchCurrentProfile(
-    User user,
-    bool forceRefresh,
-  ) async {
-    if (forceRefresh) await user.getIdTokenResult(true);
-    return UserProfileService().fetchProfile(user.uid);
+    final accountId = SupabaseAccount.currentId;
+    if (accountId == null) {
+      return Future.error(StateError('Session unavailable'));
+    }
+    return UserProfileService()
+        .fetchProfile(accountId, forceRefresh: forceRefresh)
+        .timeout(const Duration(seconds: 10));
   }
 
   int _profileReadGeneration = 0;

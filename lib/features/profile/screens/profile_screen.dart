@@ -1,4 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import '../../../core/config/supabase_config.dart';
+import '../../auth/services/supabase_account.dart';
 import 'package:flutter/material.dart';
 import 'package:agriwatch/core/design/app_icons.dart';
 
@@ -62,13 +64,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
+    final user = SupabaseConfig.useNativeAuth
+        ? null
+        : FirebaseAuth.instance.currentUser;
+    final supabaseUser = SupabaseConfig.useNativeAuth
+        ? SupabaseAccount.user
+        : null;
     final displayName = _valueOr(
       _profile?.name,
       WorkflowCopy.text('AgriWatch user'),
     );
     final contact = _firstAvailable([
       _profile?.phoneNumber,
+      supabaseUser?.phone,
       user?.phoneNumber,
     ], fallback: WorkflowCopy.text('Not provided'));
     const contactLabel = 'Mobile number';
@@ -78,6 +86,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
     final email = _firstAvailable([
       _profile?.email,
+      supabaseUser?.email,
       user?.email,
     ], fallback: WorkflowCopy.text('Not provided'));
     final role = switch (_profile?.role) {

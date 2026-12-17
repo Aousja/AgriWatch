@@ -25,6 +25,8 @@ Current focus: finish and stabilise the mobile modules, including M10 (Weather F
 
 ## 3. Running the app
 
+The [mobile Supabase Auth handoff](docs/MOBILE_SUPABASE_AUTH_HANDOFF.md) covers the optional preview, shared database tables, Firebase OTP and remaining deployment work.
+
 ```powershell
 flutter run --dart-define-from-file=.local/flutter-defines.json
 ```

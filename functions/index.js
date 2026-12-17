@@ -9,6 +9,7 @@ const { logger } = require('firebase-functions');
 const { onRequest } = require('firebase-functions/v2/https');
 const { onUserCreated } = require('firebase-functions/v2/identity');
 const { assignAuthenticatedBridgeClaim } = require('./auth-bridge');
+const { verifyAccountPhone } = require('./verify-account-phone');
 const { firestoreLog, runDroughtAlerts } = require('./drought-alerts');
 const {
   handleReviewRequest,
@@ -42,6 +43,8 @@ exports.reviewAccessRequestStaging = onRequest({
   cors: true,
   secrets: [supabaseServiceRoleKey],
 }, handleReviewRequest);
+
+exports.verifyAccountPhone = onRequest({ secrets: [supabaseServiceRoleKey] }, verifyAccountPhone);
 
 /**
  * Every morning, push a drought warning to each district whose pipeline

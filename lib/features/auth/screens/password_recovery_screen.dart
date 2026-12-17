@@ -1,7 +1,11 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/design/app_design.dart';
 import '../../../core/design/app_components.dart';
+import '../../../core/config/supabase_config.dart';
+import '../services/supabase_account.dart';
+import '../auth_gate.dart';
 
 class PasswordRecoveryScreen extends StatefulWidget {
   const PasswordRecoveryScreen({
@@ -13,6 +17,90 @@ class PasswordRecoveryScreen extends StatefulWidget {
   final Future<void> Function(String email)? sendReset;
   @override
   State<PasswordRecoveryScreen> createState() => _PasswordRecoveryScreenState();
+}
+
+class CompletePasswordRecoveryScreen extends StatefulWidget {
+  const CompletePasswordRecoveryScreen({super.key, required this.accountId});
+
+  final String accountId;
+
+  @override
+  State<CompletePasswordRecoveryScreen> createState() =>
+      _CompletePasswordRecoveryScreenState();
+}
+
+class _CompletePasswordRecoveryScreenState
+    extends State<CompletePasswordRecoveryScreen> {
+  final _form = GlobalKey<FormState>();
+  final _password = TextEditingController();
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_busy || !_form.currentState!.validate()) return;
+    if (SupabaseAccount.currentId != widget.accountId) {
+      setState(
+        () => _error = 'This recovery session has expired. Request a new link.',
+      );
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await SupabaseAccount.auth.updateUser(
+        UserAttributes(password: _password.text),
+      );
+      if (!mounted) return;
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const AuthGate()),
+        (_) => false,
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error = 'Unable to save your password. Please try again.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Reset password')),
+    body: Form(
+      key: _form,
+      child: ListView(
+        padding: AppDesign.pagePadding.copyWith(top: 24),
+        children: [
+          TextFormField(
+            controller: _password,
+            obscureText: true,
+            enabled: !_busy,
+            autofillHints: const [AutofillHints.newPassword],
+            decoration: const InputDecoration(labelText: 'New password'),
+            validator: (value) => (value?.length ?? 0) < 6
+                ? 'Enter at least 6 characters.'
+                : null,
+            onFieldSubmitted: (_) => _save(),
+          ),
+          if (_error != null) Text(_error!),
+          const SizedBox(height: 20),
+          AppButton(label: 'Save password', onPressed: _busy ? null : _save),
+        ],
+      ),
+    ),
+  );
 }
 
 class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
@@ -36,8 +124,12 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
     try {
       final sender =
           widget.sendReset ??
-          (String email) =>
-              FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+          (String email) => SupabaseConfig.useNativeAuth
+              ? SupabaseAccount.auth.resetPasswordForEmail(
+                  email,
+                  redirectTo: SupabaseAccount.redirect,
+                )
+              : FirebaseAuth.instance.sendPasswordResetEmail(email: email);
       await sender(_email.text.trim()).timeout(const Duration(seconds: 30));
       if (mounted) setState(() => _accepted = true);
     } on FirebaseAuthException catch (error) {

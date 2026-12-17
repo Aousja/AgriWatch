@@ -1,4 +1,3 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -7,6 +6,7 @@ import '../complaints/models/complaint.dart';
 import '../complaints/screens/submit_complaint_screen.dart';
 import '../profile/models/user_profile.dart';
 import 'authority_workspace.dart' show newAuthorityRequestId;
+import '../auth/services/supabase_account.dart';
 
 class RoutedReportScreen extends StatefulWidget {
   const RoutedReportScreen({super.key, required this.profile});
@@ -47,8 +47,8 @@ class _RoutedReportScreenState extends State<RoutedReportScreen> {
 
   Future<void> _submit() async {
     if (_busy || !_form.currentState!.validate()) return;
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null || user.isAnonymous || user.uid != widget.profile.uid) {
+    final accountId = SupabaseAccount.currentId;
+    if (accountId == null || accountId != widget.profile.uid) {
       setState(() => _error = 'Sign in again to submit your report.');
       return;
     }
@@ -77,7 +77,7 @@ class _RoutedReportScreenState extends State<RoutedReportScreen> {
         },
       );
       if (!mounted) return;
-      if (FirebaseAuth.instance.currentUser?.uid != user.uid) {
+      if (SupabaseAccount.currentId != accountId) {
         Navigator.pop(context);
         return;
       }

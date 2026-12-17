@@ -23,9 +23,9 @@ class SupabaseBridge {
     await Supabase.initialize(
       url: SupabaseConfig.url,
       publishableKey: SupabaseConfig.publishableKey,
-      accessToken: () async {
-        return FirebaseAuth.instance.currentUser?.getIdToken(false);
-      },
+      accessToken: SupabaseConfig.useNativeAuth
+          ? null
+          : () async => FirebaseAuth.instance.currentUser?.getIdToken(false),
     );
   }
 
@@ -35,7 +35,7 @@ class SupabaseBridge {
   /// Existing users must be backfilled separately; this retry only covers the
   /// short delivery delay for users created after the function is deployed.
   static Future<void> refreshTokenAfterClaimAssignment() async {
-    if (!SupabaseConfig.isConfigured) return;
+    if (!SupabaseConfig.isConfigured || SupabaseConfig.useNativeAuth) return;
 
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;

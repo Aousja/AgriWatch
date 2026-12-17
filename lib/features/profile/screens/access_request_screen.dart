@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:agriwatch/core/design/app_icons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/config/supabase_config.dart';
 import '../../../core/services/supabase_bridge.dart';
 import '../../../core/services/local_storage_service.dart';
 import '../repositories/supabase_access_request_repository.dart';
@@ -245,6 +246,7 @@ class _AccessRequestScreenState extends State<AccessRequestScreen> {
   @override
   void initState() {
     super.initState();
+    if (SupabaseConfig.useNativeAuth) return;
     final user = FirebaseAuth.instance.currentUser;
     _nameController.text = user?.displayName ?? '';
     _phoneController.text = _phoneForForm(user?.phoneNumber);
@@ -457,6 +459,18 @@ class _AccessRequestScreenState extends State<AccessRequestScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (SupabaseConfig.useNativeAuth) {
+      return Scaffold(
+        appBar: AppBar(title: Text(AppCopy.text('Institutional access', 'ادارہ جاتی رسائی'))),
+        body: Padding(
+          padding: AppDesign.pagePadding,
+          child: Text(AppCopy.text(
+            'To request PDMA access, sign in to the AgriWatch website with this account and choose the PDMA registration. Mobile NGO requests are unavailable with this sign-in.',
+            'پی ڈی ایم اے رسائی کے لیے اسی اکاؤنٹ سے ایگری واچ ویب سائٹ پر داخل ہوں اور پی ڈی ایم اے رجسٹریشن منتخب کریں۔ اس سائن اِن کے ساتھ موبائل این جی او کی درخواست دستیاب نہیں ہے۔',
+          )),
+        ),
+      );
+    }
     const green = AppDesign.green;
 
     return Scaffold(

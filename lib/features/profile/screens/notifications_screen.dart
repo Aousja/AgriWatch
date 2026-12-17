@@ -1,9 +1,9 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/design/app_design.dart';
 import '../../../core/services/push_notification_service.dart';
 import '../services/user_profile_service.dart';
+import '../../auth/services/supabase_account.dart';
 
 /// Lets the user turn live (push) notifications on or off. When on, alerts
 /// arrive in the phone's notification tray even while the app is closed.
@@ -28,7 +28,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     PushResult result;
     if (on) {
       String? district, role;
-      final uid = FirebaseAuth.instance.currentUser?.uid;
+      final uid = SupabaseAccount.currentId;
       if (uid != null) {
         try {
           final profile = await (widget.profileService ?? UserProfileService())

@@ -84,6 +84,7 @@ class FarmWorkspace {
 class FarmWorkspaceRepository {
   static bool get enabled =>
       SupabaseConfig.isConfigured &&
+      !SupabaseConfig.useNativeAuth &&
       SupabaseConfig.useSupabaseProfiles &&
       const bool.fromEnvironment('ENABLE_FARM_PERSISTENCE');
   String get _uid {

@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 import 'package:agriwatch/core/design/app_icons.dart';
 
 import '../../../core/design/app_colors.dart';
@@ -13,22 +14,27 @@ import '../services/user_profile_service.dart';
 import 'access_request_screen.dart';
 
 class ProfileSetupScreen extends StatefulWidget {
-  final User user;
+  final User? user;
+  final supabase.User? supabaseUser;
   final Future<void> Function(UserProfile)? saveProfile;
   final VoidCallback? onCompleted;
 
   const ProfileSetupScreen({
     super.key,
-    required this.user,
+    this.user,
+    this.supabaseUser,
     this.saveProfile,
     this.onCompleted,
-  });
+  }) : assert((user == null) != (supabaseUser == null));
 
   @override
   State<ProfileSetupScreen> createState() => _ProfileSetupScreenState();
 }
 
 class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
+  String get _accountId => widget.supabaseUser?.id ?? widget.user!.uid;
+  String? get _phone => widget.supabaseUser?.phone ?? widget.user?.phoneNumber;
+  String? get _email => widget.supabaseUser?.email ?? widget.user?.email;
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _districtController = TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
@@ -67,11 +73,11 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     setState(() => _isSaving = true);
     try {
       final profile = UserProfile(
-        uid: widget.user.uid,
+        uid: _accountId,
         name: _nameController.text.trim(),
-        phoneNumber: widget.user.phoneNumber,
-        email: widget.user.email,
-        photoUrl: widget.user.photoURL,
+        phoneNumber: _phone,
+        email: _email,
+        photoUrl: widget.user?.photoURL,
         role: _selectedRole!,
         district: _districtController.text.trim().isEmpty
             ? null
@@ -83,9 +89,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       if (widget.saveProfile != null) {
         await widget.saveProfile!(profile);
       } else {
-        final existing = await _userProfileService.fetchProfile(
-          widget.user.uid,
-        );
+        final existing = await _userProfileService.fetchProfile(_accountId);
         if (existing == null) await _userProfileService.createProfile(profile);
       }
 
@@ -579,10 +583,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                   ? _copy('District not set', 'ضلع مقرر نہیں')
                   : _districtController.text.trim(),
             ),
-            if (widget.user.phoneNumber?.isNotEmpty == true)
-              Text(widget.user.phoneNumber!, textDirection: TextDirection.ltr),
-            if (widget.user.email?.isNotEmpty == true)
-              Text(widget.user.email!, textDirection: TextDirection.ltr),
+            if (_phone?.isNotEmpty == true)
+              Text(_phone!, textDirection: TextDirection.ltr),
+            if (_email?.isNotEmpty == true)
+              Text(_email!, textDirection: TextDirection.ltr),
             Text(_isUrdu ? 'زبان: اردو' : 'Language: English'),
             TextButton(
               onPressed: _isSaving ? null : () => _goToStep(1),
@@ -627,7 +631,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       ),
       const SizedBox(height: 7),
       TextFormField(
-        initialValue: widget.user.phoneNumber ?? '',
+        initialValue: _phone ?? '',
         readOnly: true,
         textDirection: TextDirection.ltr,
         style: AppTypography.fieldInput.copyWith(color: AppColors.ink),
@@ -639,7 +643,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  widget.user.phoneNumber?.isNotEmpty == true
+                  _phone?.isNotEmpty == true
                       ? Iconsax.tick_circle
                       : Iconsax.info_circle,
                   size: 15,
@@ -647,7 +651,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  widget.user.phoneNumber?.isNotEmpty == true
+                  _phone?.isNotEmpty == true
                       ? _copy('Verified', 'تصدیق شدہ')
                       : _copy('Not linked', 'منسلک نہیں'),
                   style: TextStyle(

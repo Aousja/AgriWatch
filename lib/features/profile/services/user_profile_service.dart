@@ -4,15 +4,19 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../../../core/config/supabase_config.dart';
 import '../models/user_profile.dart';
 import '../repositories/supabase_profile_repository.dart';
+import '../repositories/shared_profile_repository.dart';
 import '../../auth/services/application_role.dart';
 import '../../authority/authority_repository.dart';
 
 class UserProfileService {
   UserProfileService({FirebaseFirestore? firestore, FirebaseAuth? auth})
-    : _firestore = firestore ?? FirebaseFirestore.instance,
-      _auth = auth ?? FirebaseAuth.instance;
-  final FirebaseFirestore _firestore;
-  final FirebaseAuth _auth;
+    : _firestoreOverride = firestore,
+      _authOverride = auth;
+  final FirebaseFirestore? _firestoreOverride;
+  final FirebaseAuth? _authOverride;
+  FirebaseFirestore get _firestore =>
+      _firestoreOverride ?? FirebaseFirestore.instance;
+  FirebaseAuth get _auth => _authOverride ?? FirebaseAuth.instance;
   SupabaseProfileRepository? _supabaseRepository;
 
   CollectionReference<Map<String, dynamic>> get _profilesCollection =>
@@ -40,6 +44,10 @@ class UserProfileService {
   }
 
   Future<void> createProfile(UserProfile profile) async {
+    if (SupabaseConfig.useNativeAuth) {
+      await SharedProfileRepository().create(profile);
+      return;
+    }
     if (SupabaseConfig.useSupabaseProfiles) {
       await _newProfileRepository.createProfile(profile);
       return;
@@ -60,6 +68,9 @@ class UserProfileService {
     String uid, {
     bool forceRefresh = false,
   }) async {
+    if (SupabaseConfig.useNativeAuth) {
+      return SharedProfileRepository().fetch(uid);
+    }
     final user = _auth.currentUser;
     if (user == null || user.uid != uid || user.isAnonymous) {
       throw StateError('Sign in with a verified account to load your profile.');
@@ -100,7 +111,7 @@ class UserProfileService {
   }
 
   Future<bool> profileExists(String uid) async {
-    if (SupabaseConfig.useSupabaseProfiles) {
+    if (SupabaseConfig.useNativeAuth || SupabaseConfig.useSupabaseProfiles) {
       return await fetchProfile(uid) != null;
     }
 
@@ -109,6 +120,10 @@ class UserProfileService {
   }
 
   Future<void> updateProfile(String uid, Map<String, dynamic> data) async {
+    if (SupabaseConfig.useNativeAuth) {
+      await SharedProfileRepository().update(uid, data);
+      return;
+    }
     if (SupabaseConfig.useSupabaseProfiles) {
       await _newProfileRepository.updateProfile(uid, data);
       return;

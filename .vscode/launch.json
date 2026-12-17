@@ -10,6 +10,17 @@
       "toolArgs": [
         "--dart-define-from-file=${workspaceFolder}/.local/flutter-defines.json"
       ]
+    },
+    {
+      "name": "AgriWatch (Supabase Auth preview)",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "program": "${workspaceFolder}/lib/main.dart",
+      "toolArgs": [
+        "--dart-define-from-file=${workspaceFolder}/.local/flutter-defines.json",
+        "--dart-define=USE_NATIVE_SUPABASE_AUTH=true"
+      ]
     }
   ]
 }

@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/config/supabase_config.dart';
 import '../../../core/services/linked_account_gateway.dart';
 import '../../profile/models/user_profile.dart';
+import '../../auth/services/supabase_account.dart';
 import '../models/complaint.dart';
 import '../models/report_categories.dart';
 import 'complaint_repository.dart';
@@ -19,11 +20,14 @@ class SupabaseComplaintRepository implements ComplaintRepository {
     this.clientOverride,
     this.linkedGatewayOverride,
     FirebaseAuth? auth,
-  }) : _auth = auth ?? FirebaseAuth.instance;
+  }) : _authOverride = auth;
 
   final UserProfile? profile;
   final SupabaseClient? clientOverride;
-  final FirebaseAuth _auth;
+  final FirebaseAuth? _authOverride;
+  FirebaseAuth get _auth => _authOverride ?? FirebaseAuth.instance;
+  String get _ownerColumn =>
+      SupabaseConfig.useNativeAuth ? 'user_id' : 'firebase_uid';
   final LinkedAccountGateway? linkedGatewayOverride;
   late final LinkedAccountGateway _linkedGateway =
       linkedGatewayOverride ??
@@ -40,7 +44,9 @@ class SupabaseComplaintRepository implements ComplaintRepository {
   }
 
   String get uid {
-    final value = _auth.currentUser?.uid;
+    final value = SupabaseConfig.useNativeAuth
+        ? SupabaseAccount.currentId
+        : _auth.currentUser?.uid;
     if (value == null) throw StateError('Sign in to use complaints.');
     return value;
   }
@@ -48,7 +54,9 @@ class SupabaseComplaintRepository implements ComplaintRepository {
   @override
   Future<List<Complaint>> getComplaints() async {
     final owner = uid;
-    final linked = await _linkedGateway.account();
+    final linked = SupabaseConfig.useNativeAuth
+        ? null
+        : await _linkedGateway.account();
     if (linked != null) {
       return (linked['reports'] as List)
           .cast<Map<String, dynamic>>()
@@ -60,7 +68,7 @@ class SupabaseComplaintRepository implements ComplaintRepository {
       rows = await client
           .from('complaints')
           .select(_complaintListColumns)
-          .eq('firebase_uid', owner)
+          .eq(_ownerColumn, owner)
           .order('created_at', ascending: false);
     } on PostgrestException catch (error) {
       if (kDebugMode) {
@@ -88,7 +96,7 @@ class SupabaseComplaintRepository implements ComplaintRepository {
           'code=${safe(error.code)}; message=${safe(error.message)}; '
           'details=${safe(error.details)}; hint=${safe(error.hint)}; '
           'columns=$_complaintListColumns; '
-          'filter=firebase_uid:<current-user>; order=created_at DESC',
+          'filter=$_ownerColumn:<current-user>; order=created_at DESC',
         );
       }
       rethrow;
@@ -119,7 +127,9 @@ class SupabaseComplaintRepository implements ComplaintRepository {
   @override
   Future<Complaint> getComplaint(String complaintId) async {
     final owner = uid;
-    final linked = await _linkedGateway.account();
+    final linked = SupabaseConfig.useNativeAuth
+        ? null
+        : await _linkedGateway.account();
     if (linked != null) {
       final rows = (linked['reports'] as List).cast<Map<String, dynamic>>();
       final matches = rows.where((row) => row['id'] == complaintId);
@@ -130,9 +140,10 @@ class SupabaseComplaintRepository implements ComplaintRepository {
         .from('complaints')
         .select()
         .eq('id', complaintId)
-        .eq('firebase_uid', owner)
+        .eq(_ownerColumn, owner)
         .maybeSingle();
     if (row == null) throw StateError('Complaint not found.');
+    if (uid != owner) throw StateError('The signed-in account changed.');
     return Complaint.fromSupabase(row);
   }
 
@@ -172,8 +183,12 @@ class SupabaseComplaintRepository implements ComplaintRepository {
     final row = await client
         .from('complaints')
         .insert({
-          'firebase_uid': owner,
-          'reporter_name': profile?.name ?? _auth.currentUser?.displayName,
+          _ownerColumn: owner,
+          'reporter_name':
+              profile?.name ??
+              (SupabaseConfig.useNativeAuth
+                  ? SupabaseAccount.displayName
+                  : _auth.currentUser?.displayName),
           'reporter_role': profile?.role == 'farmer' ? 'farmer' : 'public',
           'reporter_phone': profile?.phoneNumber,
           'district': profile?.district,
@@ -185,7 +200,10 @@ class SupabaseComplaintRepository implements ComplaintRepository {
         .single();
     if (const bool.fromEnvironment('ENABLE_AUTHORITY_MEMBERSHIPS')) {
       try {
-        await client.rpc('aw_route_new_report_v1', params: {'case_id': row['id']});
+        await client.rpc(
+          'aw_route_new_report_v1',
+          params: {'case_id': row['id']},
+        );
       } catch (_) {
         // The complaint is already durable. A routing outage must not turn
         // receipt into a failed submission and invite a duplicate report.

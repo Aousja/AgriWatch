@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:agriwatch/core/design/app_icons.dart';
 import 'package:image_picker/image_picker.dart';
@@ -13,6 +12,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../chat/chat_api.dart';
 import 'widgets/image_assessment_card.dart';
 import '../../core/design/app_design.dart';
+import '../auth/services/supabase_account.dart';
 
 class AdvisoryScreen extends StatefulWidget {
   const AdvisoryScreen({super.key});
@@ -23,8 +23,7 @@ class AdvisoryScreen extends StatefulWidget {
 
 class _AdvisoryScreenState extends State<AdvisoryScreen> {
   late final ChatApi _api = ChatApi(
-    idTokenProvider: (refresh) async =>
-        await FirebaseAuth.instance.currentUser?.getIdToken(refresh) ?? '',
+    idTokenProvider: (refresh) => SupabaseAccount.accessToken(refresh: refresh),
   );
   final _input = TextEditingController();
   final _recorder = AudioRecorder();

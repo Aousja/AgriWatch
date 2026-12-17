@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:agriwatch/core/design/app_icons.dart';
 
 import 'package:agriwatch/core/services/local_storage_service.dart';
@@ -9,6 +10,8 @@ import '../auth_gate.dart';
 import 'phone_screen.dart';
 import 'password_recovery_screen.dart';
 import '../../../core/design/app_design.dart';
+import '../../../core/config/supabase_config.dart';
+import '../services/supabase_account.dart';
 
 const _emailErrorsUr = <String, String>{
   'Please enter your email and password.': 'ای میل اور پاس ورڈ درج کریں۔',
@@ -73,6 +76,23 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
     setState(() => _isLoading = true);
 
     try {
+      if (SupabaseConfig.useNativeAuth) {
+        final auth = SupabaseAccount.auth;
+        final response = createAccount
+            ? await auth.signUp(
+                email: email,
+                password: password,
+                emailRedirectTo: SupabaseAccount.redirect,
+              )
+            : await auth.signInWithPassword(email: email, password: password);
+        if (!mounted) return;
+        if (response.session == null) {
+          _showMessage('Check your inbox to confirm your email, then sign in.');
+          return;
+        }
+        await _openAccount();
+        return;
+      }
       // Never let a previous Firebase session affect this explicit auth action.
       await FirebaseAuthService.instance.signOut();
 
@@ -94,14 +114,18 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
         return;
       }
 
-      await LocalStorageService.setLoggedIn(true);
-
-      if (!mounted) return;
-
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const AuthGate()),
-      );
+      await _openAccount();
+    } on AuthException catch (error) {
+      final message = switch (error.code) {
+        'email_not_confirmed' =>
+          'Check your inbox to confirm your email, then sign in.',
+        'weak_password' =>
+          'Password is too weak. Please choose a stronger one.',
+        'invalid_credentials' =>
+          'No valid email/password account found. Please sign up first or use the provider used during registration.',
+        _ => 'Authentication failed. Please try again.',
+      };
+      _showMessage(message, isError: true);
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
       if (e.code == 'account-exists-with-different-credential') {
@@ -126,6 +150,15 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
         setState(() => _isLoading = false);
       }
     }
+  }
+
+  Future<void> _openAccount() async {
+    await LocalStorageService.setLoggedIn(true);
+    if (!mounted) return;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => const AuthGate()),
+    );
   }
 
   String _getFriendlyEmailMessage(String code, {required bool createAccount}) {

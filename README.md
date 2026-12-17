@@ -95,6 +95,24 @@ portal contains the admin and PDMA review interfaces.
 
 Firebase remains the app's sign-in provider. Supabase complaints require the
 Firebase-to-Supabase Auth bridge and the database policies to be configured.
+
+### Mobile Supabase Auth preview
+
+Select **AgriWatch (Supabase Auth preview)** in VS Code to test the web and mobile
+account flow against project `gtbfmrefgwodphjurvdq`. Add `agriwatch://auth-callback/`
+to that project's Supabase Auth redirect allowlist for mobile Google OAuth, email
+confirmation and password recovery.
+
+The preview stores and loads role profiles in `public.website_signup_requests`
+by Supabase Auth user ID. New reports use `public.complaints.user_id`, the same
+owner column as the website. Phone verification is available from **Settings →
+Linked accounts** after sign-in once the function is deployed. See
+[the Functions setup](functions/README.md).
+
+Validate existing account ownership before switching production builds. Existing
+Firebase-owned profiles and reports need a verified account migration. Native
+Supabase sessions also need to be accepted by any separately hosted advisory
+and irrigation backends used by the build.
 The report-review SQL migrations in this checkout are rollout files; their
 presence in Git does not mean they have been applied to a database.
 

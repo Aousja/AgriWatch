@@ -10,6 +10,8 @@ import '../../core/services/supabase_bridge.dart';
 import '../../core/design/workflow_copy.dart';
 import '../shell/workspace_loading_screen.dart';
 import '../../core/design/app_design.dart';
+import '../../core/config/supabase_config.dart';
+import 'services/supabase_account.dart';
 
 class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
@@ -37,11 +39,17 @@ class _AuthGateState extends State<AuthGate> {
       });
     }
 
-    final currentUser = FirebaseAuth.instance.currentUser;
+    final nativeUser = SupabaseConfig.useNativeAuth
+        ? SupabaseAccount.user
+        : null;
+    final currentUser = SupabaseConfig.useNativeAuth
+        ? null
+        : FirebaseAuth.instance.currentUser;
+    final accountId = nativeUser?.id ?? currentUser?.uid;
 
     if (!mounted) return;
 
-    if (currentUser == null || currentUser.isAnonymous) {
+    if (accountId == null || currentUser?.isAnonymous == true) {
       if (currentUser?.isAnonymous == true) {
         await FirebaseAuth.instance.signOut();
       }
@@ -57,7 +65,7 @@ class _AuthGateState extends State<AuthGate> {
     try {
       await SupabaseBridge.refreshTokenAfterClaimAssignment();
       final profile = await _userProfileService
-          .fetchProfile(currentUser.uid)
+          .fetchProfile(accountId)
           .timeout(const Duration(seconds: 10));
 
       if (!mounted) return;
@@ -75,7 +83,8 @@ class _AuthGateState extends State<AuthGate> {
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (_) => ProfileSetupScreen(user: currentUser),
+          builder: (_) =>
+              ProfileSetupScreen(user: currentUser, supabaseUser: nativeUser),
         ),
       );
     } catch (_) {

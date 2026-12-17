@@ -1,8 +1,8 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../core/services/local_storage_service.dart';
 import '../features/profile/services/user_profile_service.dart';
+import '../features/auth/services/supabase_account.dart';
 import 'api/irrigation_api.dart';
 import 'ui/start_screen.dart';
 
@@ -13,13 +13,12 @@ const irrigationApiUrl = String.fromEnvironment(
   defaultValue: 'https://irrigation-module.vercel.app',
 );
 
-/// Opens the AI irrigation scheduler using the farmer's existing Firebase
-/// sign-in, so they are not asked to log in a second time. The profile
+/// Opens the AI irrigation scheduler using the farmer's current session. The profile
 /// district helps it place a new farm without asking.
 Future<void> openIrrigationAdvisor(BuildContext context) async {
   final navigator = Navigator.of(context);
   String? district;
-  final uid = FirebaseAuth.instance.currentUser?.uid;
+  final uid = SupabaseAccount.currentId;
   if (uid != null) {
     try {
       district =
@@ -34,8 +33,8 @@ Future<void> openIrrigationAdvisor(BuildContext context) async {
   final api = IrrigationApi(
     baseUrl: irrigationApiUrl,
     firebaseKey: '',
-    idTokenProvider: (forceRefresh) async =>
-        await FirebaseAuth.instance.currentUser?.getIdToken(forceRefresh) ?? '',
+    idTokenProvider: (forceRefresh) =>
+        SupabaseAccount.accessToken(refresh: forceRefresh),
   );
   // The advisor follows the app language set in Profile settings.
   final language = LocalStorageService.language;

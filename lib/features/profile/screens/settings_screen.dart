@@ -40,6 +40,7 @@ class SettingsScreen extends StatelessWidget {
             ),
             if (kDebugMode &&
                 const bool.fromEnvironment('ENABLE_DEVELOPER_TOOLS') &&
+                !SupabaseConfig.useNativeAuth &&
                 SupabaseConfig.isConfigured)
               _group(context, 'Bridge verification', [
                 _item(
@@ -64,9 +65,10 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              if (const String.fromEnvironment(
-                'IDENTITY_LINK_API_URL',
-              ).isNotEmpty)
+              if (!SupabaseConfig.useNativeAuth &&
+                  const String.fromEnvironment(
+                    'IDENTITY_LINK_API_URL',
+                  ).isNotEmpty)
                 _item(
                   context,
                   Iconsax.link_2,
