@@ -9,9 +9,20 @@ The Flutter app has a **Supabase Auth preview** for project `gtbfmrefgwodphjurvd
 | Email and password | Supabase handles signup, sign-in, email confirmation and password recovery. |
 | Continue with Google | Supabase starts Google OAuth and returns to the mobile app through `agriwatch://auth-callback/`. |
 | Verify a mobile number | From **Settings → Linked accounts**, an existing Supabase user verifies a number with Firebase SMS. The `verifyAccountPhone` function checks the Supabase session and recent Firebase proof before confirming the phone on that account. |
-| Sign in with a phone number alone | Pending. The preview needs a server-side flow that turns a verified Firebase phone sign-in into a native Supabase session for the correct account. |
+| Sign in with a phone number alone | Supabase SMS OTP (`signInWithOtp` / `verifyOTP`, same as the website). Sign-in does not create accounts; sign-up does. Needs the Supabase **Phone** provider (SMS sender, e.g. Twilio) enabled for Project A; until then the farmer sees "SMS sign-in is not available yet". |
 
 The shared account ID comes from `auth.users`. Mobile reads and writes role profiles in `public.website_signup_requests` using `user_id`. Native mobile reports use `public.complaints.user_id`, the same owner field as web reports. A pending PDMA registration cannot grant officer access. New farmer registrations use the website's pending status.
+
+## What still uses Firebase with `USE_NATIVE_SUPABASE_AUTH=true`
+
+| Part | Why |
+| --- | --- |
+| `firebase_core` + `firebase_messaging` | Push notifications (FCM topics, not tied to a user ID). Supabase has no push service. |
+| Firebase phone verification (`linked_sign_in_methods_screen.dart`, `verifyAccountPhone` function) | Adding a phone to an existing account. Can move to Supabase `updateUser(phone)` once the Phone provider is on. |
+| Cloud Functions (`functions/`) | Drought-alert pushes; access-request approval for Firebase accounts until they are migrated. |
+| Firestore / Firebase Auth code paths | Only the default (Firebase) build. Removed after the user migration in `AgriWatch_web/docs/migration/AUTH_MIGRATION.md`. |
+
+The Firebase → Supabase third-party bridge (`SupabaseBridge` passing a Firebase ID token as `accessToken`) is off in native mode: Supabase, the advisory API and the irrigation API all receive the Supabase access token (`SupabaseAccount.accessToken`).
 
 ## Local setup
 

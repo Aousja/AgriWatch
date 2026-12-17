@@ -13,6 +13,7 @@ import '../../../core/config/supabase_config.dart';
 import '../auth_gate.dart';
 import '../services/firebase_auth_service.dart';
 import '../services/supabase_account.dart';
+import '../services/supabase_phone_auth.dart';
 import '../widgets/auth_textfield.dart';
 import '../widgets/google_logo_icon.dart';
 import 'email_auth_screen.dart';
@@ -69,6 +70,11 @@ class _PhoneScreenState extends State<PhoneScreen> {
 
     setState(() => isLoading = true);
 
+    if (SupabaseConfig.useNativeAuth) {
+      await _sendSupabaseOtp();
+      return;
+    }
+
     await FirebaseAuthService.instance.sendOTP(
       phoneNumber: PhoneUtils.firebaseNumber(phoneController.text),
       codeSent: (verificationId) {
@@ -104,6 +110,47 @@ class _PhoneScreenState extends State<PhoneScreen> {
         );
       },
     );
+  }
+
+  Future<void> _sendSupabaseOtp() async {
+    final phone = PhoneUtils.firebaseNumber(phoneController.text);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    try {
+      await SupabasePhoneAuth.send(phone, createUser: !_isSignIn);
+      if (!mounted) return;
+      setState(() => isLoading = false);
+      navigator.push(
+        MaterialPageRoute(
+          builder: (_) => OTPScreen(
+            phoneNumber: phone,
+            verificationId: '',
+            mode: widget.mode,
+          ),
+        ),
+      );
+    } on AuthException catch (error) {
+      if (!mounted) return;
+      setState(() => isLoading = false);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(SupabasePhoneAuth.message(error)),
+          backgroundColor: AppColors.clay,
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => isLoading = false);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(_copy(
+            'Could not send the code. Check your connection and try again.',
+            'کوڈ نہیں بھیجا جا سکا۔ انٹرنیٹ چیک کریں اور دوبارہ کوشش کریں۔',
+          )),
+          backgroundColor: AppColors.clay,
+        ),
+      );
+    }
   }
 
   Future<void> _signInWithGoogle() async {
@@ -227,8 +274,8 @@ class _PhoneScreenState extends State<PhoneScreen> {
           : '\u0627\u067e\u0646\u0627 \u0627\u06af\u0631\u06cc \u0648\u0627\u0686 \u0627\u06a9\u0627\u0624\u0646\u0679 \u0628\u0646\u0627\u0626\u06cc\u06ba',
     );
     final copy = SupabaseConfig.useNativeAuth ? _copy(
-      'Use the same Google or email account you use on the AgriWatch website.',
-      'وہی گوگل یا ای میل اکاؤنٹ استعمال کریں جو آپ ایگری واچ ویب سائٹ پر استعمال کرتے ہیں۔',
+      'Use the same mobile number, Google or email account you use on the AgriWatch website.',
+      'وہی موبائل نمبر، گوگل یا ای میل اکاؤنٹ استعمال کریں جو آپ ایگری واچ ویب سائٹ پر استعمال کرتے ہیں۔',
     ) : _copy(
       _isSignIn
           ? "Use your Pakistani mobile number and we'll send a secure sign-in code."
@@ -280,7 +327,7 @@ class _PhoneScreenState extends State<PhoneScreen> {
                       style: (_isUrdu ? _urduStyle.copyWith(fontSize: 12, color: AppColors.inkSoft) : AppTypography.bodyCopy.copyWith(color: AppColors.inkSoft)),
                     ),
                     const SizedBox(height: 18),
-                    if (!SupabaseConfig.useNativeAuth) ...[
+                    ...[
                       _authCard(),
                       const SizedBox(height: 17),
                       _divider(),

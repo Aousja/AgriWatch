@@ -6,12 +6,15 @@ import 'package:agriwatch/core/design/app_typography.dart';
 import 'package:agriwatch/features/auth/widgets/otp_input.dart';
 import 'package:agriwatch/features/auth/widgets/resend_timer.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 import 'package:flutter/material.dart';
 import 'package:agriwatch/core/design/app_icons.dart';
 import 'package:lottie/lottie.dart';
 
 import '../auth_gate.dart';
+import '../../../core/config/supabase_config.dart';
 import '../services/firebase_auth_service.dart';
+import '../services/supabase_phone_auth.dart';
 
 class OTPScreen extends StatefulWidget {
   final String phoneNumber;
@@ -86,10 +89,14 @@ class _OTPScreenState extends State<OTPScreen>
       codeExpired = false;
     });
     try {
-      await FirebaseAuthService.instance.verifyOTP(
-        verificationId: _verificationId,
-        smsCode: otp,
-      );
+      if (SupabaseConfig.useNativeAuth) {
+        await SupabasePhoneAuth.verify(widget.phoneNumber, otp);
+      } else {
+        await FirebaseAuthService.instance.verifyOTP(
+          verificationId: _verificationId,
+          smsCode: otp,
+        );
+      }
       if (!mounted) return;
       setState(() {
         isLoading = false;
@@ -101,6 +108,24 @@ class _OTPScreenState extends State<OTPScreen>
         context,
         MaterialPageRoute(builder: (_) => const AuthGate()),
         (route) => false,
+      );
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      final expired = SupabasePhoneAuth.isExpired(e);
+      setState(() {
+        isLoading = false;
+        showError = true;
+        codeExpired = expired;
+        invalidCode = !expired;
+        if (expired) canResend = true;
+      });
+      if (!mounted) return;
+      setState(() => showError = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(SupabasePhoneAuth.message(e)),
+          backgroundColor: AppColors.clay,
+        ),
       );
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
@@ -160,6 +185,32 @@ class _OTPScreenState extends State<OTPScreen>
   Future<void> resendOTP() async {
     if (isLoading || !canResend) return;
     setState(() => isLoading = true);
+    if (SupabaseConfig.useNativeAuth) {
+      try {
+        await SupabasePhoneAuth.send(
+          widget.phoneNumber,
+          createUser: widget.mode != 'signIn',
+        );
+        if (!mounted) return;
+        setState(() {
+          isLoading = false;
+          otp = '';
+          invalidCode = false;
+          codeExpired = false;
+        });
+        _startTimer();
+      } on AuthException catch (e) {
+        if (!mounted) return;
+        setState(() => isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(SupabasePhoneAuth.message(e)),
+            backgroundColor: AppColors.clay,
+          ),
+        );
+      }
+      return;
+    }
     await FirebaseAuthService.instance.sendOTP(
       phoneNumber: widget.phoneNumber,
       codeSent: (id) {
