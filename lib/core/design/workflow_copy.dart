@@ -216,6 +216,7 @@ class WorkflowCopy {
     'Request Officer/Organization Access': 'افسر / تنظیم کی رسائی کی درخواست',
     'Preferences': 'ترجیحات',
     'App Language': 'ایپ کی زبان',
+    'Text size': 'تحریر کا سائز',
     'Notifications': 'اطلاعات',
     'Security': 'حفاظت',
     'Privacy & Security': 'رازداری اور حفاظت',

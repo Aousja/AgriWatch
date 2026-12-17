@@ -5,10 +5,32 @@ class LocalStorageService {
   static late SharedPreferences _prefs;
   static final language = ValueNotifier<String>('en');
 
+  /// App text size, 1 (smallest) to 5 (largest); 3 is normal.
+  static final textSize = ValueNotifier<int>(normalTextSize);
+  static const normalTextSize = 3;
+  static const textScales = [0.85, 0.92, 1.0, 1.15, 1.3];
+
+  static double textScaleFor(int level) =>
+      textScales[level.clamp(1, textScales.length) - 1];
+
   /// Initialize SharedPreferences
   static Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
     language.value = getLanguage();
+    textSize.value = (_prefs.getInt('text_size') ?? normalTextSize).clamp(
+      1,
+      textScales.length,
+    );
+  }
+
+  // -----------------------------
+  // Text size
+  // -----------------------------
+
+  static Future<void> setTextSize(int level) async {
+    final value = level.clamp(1, textScales.length);
+    await _prefs.setInt('text_size', value);
+    textSize.value = value;
   }
 
   // -----------------------------

@@ -11,6 +11,8 @@ import '../../auth/widgets/confirm_sign_out.dart';
 import '../../language/language_screen.dart';
 import '../../../core/services/local_storage_service.dart';
 import 'app_information_screen.dart';
+import 'notifications_screen.dart';
+import 'text_size_screen.dart';
 import 'access_request_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -116,9 +118,21 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 _item(
                   context,
+                  Icons.text_fields,
+                  AppCopy.text('Text size', 'تحریر کا سائز'),
+                  () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const TextSizeScreen()),
+                  ),
+                ),
+                _item(
+                  context,
                   Iconsax.notification,
                   AppCopy.text('Notifications', 'اطلاعات'),
-                  () => _information(context, AppInformation.notifications),
+                  () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const NotificationsScreen(),
+                    ),
+                  ),
                 ),
               ]),
             if (!accountOnly)

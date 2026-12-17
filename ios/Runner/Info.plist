@@ -6,6 +6,8 @@
 	<string>Take crop photos for farmer advisory questions.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Attach crop photos to farmer advisory questions.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>AgriWatch uses your location to place your farm for weather-based irrigation advice.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Record voice questions for farmer advisory.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

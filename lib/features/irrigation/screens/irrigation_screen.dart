@@ -9,6 +9,7 @@ import '../../../core/design/app_design.dart';
 import '../../../core/design/app_typography.dart';
 import '../../advisory/advisory_screen.dart';
 import '../../fields/models/farm_field.dart';
+import '../../../irrigation/irrigation_launcher.dart';
 import '../models/irrigation_event.dart';
 import '../models/irrigation_routine.dart';
 import 'watering_event_form_screen.dart';
@@ -112,6 +113,8 @@ class _IrrigationScreenState extends State<IrrigationScreen> {
                   )
                 else
                   _temporaryNotice(),
+                const SizedBox(height: 12),
+                _aiAdvisorCard(),
                 const SizedBox(height: 18),
                 _fieldPicker(),
                 const SizedBox(height: 12),
@@ -731,8 +734,45 @@ class _IrrigationScreenState extends State<IrrigationScreen> {
             textAlign: TextAlign.center,
             style: AppTypography.bodyCopy.copyWith(color: AppColors.inkSoft),
           ),
+          const SizedBox(height: 22),
+          _aiAdvisorCard(),
         ],
       ),
+    ),
+  );
+
+  /// Entry to the AI irrigation scheduler (M10): a weather-based 7-day plan
+  /// checked against FAO-56 water balance, and an agent farmers can ask.
+  Widget _aiAdvisorCard() => AppCard(
+    color: const Color(0xFFEAF3F5),
+    onTap: () => openIrrigationAdvisor(context),
+    child: Row(
+      children: [
+        const Icon(Iconsax.cloud_sunny, color: AppColors.blue, size: 28),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _text('AI irrigation advisor', 'اے آئی آبپاشی مشیر'),
+                style: (_isUrdu ? AppTypography.urdu : AppTypography.bodyCopy)
+                    .copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                _text(
+                  '7-day watering plan from the weather forecast. Ask when to irrigate, skip or wait for your canal turn.',
+                  'موسم کی پیشگوئی سے 7 دن کا آبپاشی منصوبہ۔ پوچھیں کب پانی لگانا ہے، کب چھوڑنا ہے یا نہری باری کا انتظار کرنا ہے۔',
+                ),
+                style: (_isUrdu ? AppTypography.urdu : AppTypography.bodyCopy)
+                    .copyWith(color: AppColors.inkSoft, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+        const Icon(Icons.chevron_right, color: AppColors.inkSoft),
+      ],
     ),
   );
 
@@ -1365,8 +1405,8 @@ class _RoutineSetupState extends State<_RoutineSetup> {
       const SizedBox(height: 11),
       _infoText(
         _text(
-          'Intelligent irrigation recommendations are not connected yet.',
-          'ذہین آبپاشی کی سفارشات ابھی منسلک نہیں ہیں۔',
+          'For weather-based advice, open the AI irrigation advisor on the planner screen.',
+          'موسم پر مبنی مشورے کے لیے منصوبہ اسکرین پر اے آئی آبپاشی مشیر کھولیں۔',
         ),
       ),
     ],

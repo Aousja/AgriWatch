@@ -14,6 +14,7 @@ import '../fields/screens/fields_screen.dart';
 import '../irrigation/models/irrigation_event.dart';
 import '../irrigation/models/irrigation_routine.dart';
 import '../irrigation/screens/irrigation_screen.dart';
+import '../../irrigation/irrigation_launcher.dart';
 import '../profile/models/user_profile.dart';
 import '../profile/screens/profile_edit_screen.dart';
 
@@ -485,19 +486,17 @@ class HomeScreenState extends State<HomeScreen> {
                 onTap: () => _openFields(context),
               ),
               const SizedBox(height: 24),
+              // Smart irrigation opens the AI irrigation advisor (M10). The
+              // manual planner stays under Profile > Irrigation Plans.
               _actionCard(
                 icon: Icons.water_drop_outlined,
                 color: AppColors.mist,
-                title: AppCopy.text('Smart irrigation', 'آبپاشی کا منصوبہ'),
+                title: AppCopy.text('Smart irrigation', 'سمارٹ آبپاشی'),
                 subtitle: AppCopy.text(
-                  _activeField == null
-                      ? 'Set a watering schedule and record manual watering.'
-                      : 'Plan and track watering for ${_activeField!.name}.',
-                  _activeField == null
-                      ? 'آبپاشی کا معمول بنائیں اور دستی آبپاشی کا ریکارڈ رکھیں۔'
-                      : '${_activeField!.name} کے لیے آبپاشی کا منصوبہ بنائیں۔',
+                  '7-day watering plan from the weather forecast. Ask when to irrigate.',
+                  'موسم کی پیشگوئی سے 7 دن کا آبپاشی منصوبہ۔ پوچھیں کب پانی لگانا ہے۔',
                 ),
-                onTap: () => _openIrrigation(context),
+                onTap: () => openIrrigationAdvisor(context),
               ),
               const SizedBox(height: 24),
               AppSectionHeader(

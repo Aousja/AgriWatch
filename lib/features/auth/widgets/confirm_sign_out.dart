@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/design/app_design.dart';
+import '../../../core/services/push_notification_service.dart';
 import '../services/firebase_auth_service.dart';
 import '../screens/phone_screen.dart';
 
@@ -52,6 +53,10 @@ Future<bool> confirmSignOut(
       ),
     );
     if (accepted != true || !context.mounted) return false;
+    // Stop this account's district alerts reaching the next user.
+    if (PushNotificationService.enabled.value) {
+      await PushNotificationService.disable();
+    }
     await (signOut ?? FirebaseAuthService.instance.signOut)();
     return true;
   } catch (_) {

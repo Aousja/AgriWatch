@@ -11,6 +11,7 @@ import 'package:record/record.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../chat/chat_api.dart';
+import 'widgets/image_assessment_card.dart';
 import '../../core/design/app_design.dart';
 
 class AdvisoryScreen extends StatefulWidget {
@@ -34,7 +35,9 @@ class _AdvisoryScreenState extends State<AdvisoryScreen> {
   String? _conversationId;
   String? _requestId;
   ChatAttachment? _attachment;
-  String _language = 'ur';
+
+  /// Answers follow the app language chosen in Profile settings.
+  String get _language => AppCopy.isUrdu ? 'ur' : 'en';
   String? _error;
   bool _busy = false;
   bool _loading = true;
@@ -288,6 +291,7 @@ class _AdvisoryScreenState extends State<AdvisoryScreen> {
           'content':
               result['answer'] ?? result['response'] ?? result['message'] ?? '',
           'sources': result['sources'],
+          'image_assessment': result['image_assessment'],
         });
       });
       _scrollToEnd();
@@ -379,6 +383,7 @@ class _AdvisoryScreenState extends State<AdvisoryScreen> {
                   height: 1.45,
                 ),
               ),
+            if (!isUser) ImageAssessmentCard.forMessage(message, _language),
             for (final source in sources)
               if (Uri.tryParse('${source['url'] ?? ''}')?.hasScheme == true)
                 Align(
@@ -398,7 +403,8 @@ class _AdvisoryScreenState extends State<AdvisoryScreen> {
     );
   }
 
-  Widget _emptyState() => Padding(
+  // Scrollable so small screens, Urdu text and an open keyboard don't overflow.
+  Widget _emptyState() => SingleChildScrollView(
     padding: const EdgeInsets.fromLTRB(20, 30, 20, 22),
     child: Column(
       children: [
@@ -529,20 +535,6 @@ class _AdvisoryScreenState extends State<AdvisoryScreen> {
       appBar: AppBar(
         title: Text(_copy('Crop Advisor', 'زرعی مشیر')),
         actions: [
-          PopupMenuButton<String>(
-            tooltip: _copy('Answer language', 'جواب کی زبان'),
-            initialValue: _language,
-            onSelected: (value) => setState(() => _language = value),
-            itemBuilder: (_) => [
-              PopupMenuItem(value: 'ur', child: Text(_copy('Urdu', 'اردو'))),
-              PopupMenuItem(value: 'en', child: Text('English')),
-              PopupMenuItem(
-                value: 'ur-Latn',
-                child: Text(_copy('Roman Urdu', 'رومن اردو')),
-              ),
-            ],
-            icon: const Icon(Icons.language),
-          ),
           IconButton(
             tooltip: _copy('New conversation', 'نئی گفتگو'),
             onPressed: _newConversation,

@@ -9,6 +9,10 @@ import '../../complaints/screens/complaints_screen.dart';
 import '../models/user_profile.dart';
 import 'settings_screen.dart';
 import 'app_information_screen.dart';
+import 'notifications_screen.dart';
+import 'text_size_screen.dart';
+import '../../../core/services/local_storage_service.dart';
+import '../../../core/services/push_notification_service.dart';
 import 'profile_edit_screen.dart';
 import '../../../core/design/workflow_copy.dart';
 
@@ -545,14 +549,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       child: Column(
         children: [
-          _settingsGroupLabel('Account'),
-          _accountRow(
-            context,
-            icon: Iconsax.user_edit,
-            title: 'Personal information',
-            onTap: _editProfile,
-          ),
-          _settingsDivider(),
           _settingsGroupLabel('Preferences'),
           _accountRow(
             context,
@@ -573,14 +569,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           _accountRow(
             context,
+            icon: Icons.text_fields,
+            title: 'Text size',
+            trailing: ValueListenableBuilder<int>(
+              valueListenable: LocalStorageService.textSize,
+              builder: (_, level, _) =>
+                  _valueTrailing('$level · ${TextSizeScreen.label(level)}'),
+            ),
+            onTap: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const TextSizeScreen())),
+          ),
+          _accountRow(
+            context,
             icon: Iconsax.notification,
             title: 'Notifications',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => const AppInformationScreen(
-                  section: AppInformation.notifications,
-                ),
+            trailing: ValueListenableBuilder<bool>(
+              valueListenable: PushNotificationService.enabled,
+              builder: (_, on, _) => _valueTrailing(
+                on ? AppCopy.text('On', 'آن') : AppCopy.text('Off', 'بند'),
               ),
+            ),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const NotificationsScreen()),
             ),
           ),
           _settingsDivider(),
