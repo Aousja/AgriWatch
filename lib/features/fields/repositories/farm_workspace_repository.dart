@@ -4,6 +4,7 @@ import '../../../core/config/supabase_config.dart';
 import '../models/farm_field.dart';
 import '../../irrigation/models/irrigation_event.dart';
 import '../../irrigation/models/irrigation_routine.dart';
+import 'shared_farm_workspace_repository.dart';
 
 class FarmWorkspace {
   const FarmWorkspace({
@@ -82,14 +83,24 @@ class FarmWorkspace {
 }
 
 class FarmWorkspaceRepository {
+  /// The repository for this build: shared `farmer_fields` (Supabase uid) when
+  /// USE_SHARED_DATA is on, otherwise the legacy Firebase-owned workspace.
+  static FarmWorkspaceRepository forBuild() =>
+      SharedFarmWorkspaceRepository.enabled
+      ? SharedFarmWorkspaceRepository()
+      : FarmWorkspaceRepository();
+
   static bool get enabled =>
+      _legacyEnabled || SharedFarmWorkspaceRepository.enabled;
+
+  static bool get _legacyEnabled =>
       SupabaseConfig.isConfigured &&
       !SupabaseConfig.useNativeAuth &&
       SupabaseConfig.useSupabaseProfiles &&
       const bool.fromEnvironment('ENABLE_FARM_PERSISTENCE');
   String get _uid {
     final user = FirebaseAuth.instance.currentUser;
-    if (!enabled || user == null || user.isAnonymous) {
+    if (!_legacyEnabled || user == null || user.isAnonymous) {
       throw StateError('Farm storage unavailable');
     }
     return user.uid;

@@ -57,7 +57,7 @@ class HomeScreenState extends State<HomeScreen> {
   List<IrrigationEvent> _irrigationEvents = [];
   String? _activeFieldId;
   late final _farmRepository =
-      widget.farmRepository ?? FarmWorkspaceRepository();
+      widget.farmRepository ?? FarmWorkspaceRepository.forBuild();
   bool get _farmAvailable =>
       widget.farmRepository != null || FarmWorkspaceRepository.enabled;
   int _farmRevision = 0;

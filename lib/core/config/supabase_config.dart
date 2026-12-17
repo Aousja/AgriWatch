@@ -30,6 +30,11 @@ class SupabaseConfig {
     defaultValue: false,
   );
 
+  /// Phase 2 shared data model: fields in `farmer_fields` (with the website),
+  /// owned by `auth.uid()`. Requires [useNativeAuth] and the migrations in
+  /// supabase/migrations/20261219_* (see AgriWatch_web/docs/migration).
+  static const bool useSharedData = bool.fromEnvironment('USE_SHARED_DATA');
+
   static const String publishableKey = String.fromEnvironment(
     'SUPABASE_PUBLISHABLE_KEY',
     defaultValue: String.fromEnvironment('SUPABASE_ANON_KEY'),
