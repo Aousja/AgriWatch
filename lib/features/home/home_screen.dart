@@ -10,6 +10,7 @@ import '../complaints/complaints_screen.dart';
 import '../explore/explore_screen.dart';
 import '../fields/models/farm_field.dart';
 import '../fields/repositories/farm_workspace_repository.dart';
+import '../predictions/predictions_screens.dart';
 import '../fields/screens/fields_screen.dart';
 import '../irrigation/models/irrigation_event.dart';
 import '../irrigation/models/irrigation_routine.dart';
@@ -498,6 +499,8 @@ class HomeScreenState extends State<HomeScreen> {
                 ),
                 onTap: () => openIrrigationAdvisor(context),
               ),
+              const SizedBox(height: 10),
+              _predictionsCard(context, profile, crop: _activeField?.crop),
               const SizedBox(height: 24),
               AppSectionHeader(
                 title: AppCopy.text(
@@ -547,6 +550,8 @@ class HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ),
+                const SizedBox(height: 10),
+                _predictionsCard(context, profile),
                 const SizedBox(height: 16),
               ],
               _publicOutlook(
@@ -966,6 +971,25 @@ class HomeScreenState extends State<HomeScreen> {
         fontFamily: AppCopy.isUrdu
             ? AppTypography.urduFamily
             : AppTypography.bodyFamily,
+      ),
+    ),
+  );
+
+  Widget _predictionsCard(
+    BuildContext context,
+    UserProfile? profile, {
+    String? crop,
+  }) => _actionCard(
+    icon: Icons.insights_outlined,
+    color: AppColors.goldPale,
+    title: AppCopy.text('AI predictions', 'اے آئی پیشگوئیاں'),
+    subtitle: AppCopy.text(
+      'Drought chance, yield risk and crop advice for your district.',
+      'آپ کے ضلع کے لیے خشک سالی کا امکان، پیداوار کا خطرہ اور فصل کے مشورے۔',
+    ),
+    onTap: () => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PredictionsHubScreen(profile: profile, crop: crop),
       ),
     ),
   );

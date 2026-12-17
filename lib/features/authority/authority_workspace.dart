@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:math';
+import '../predictions/predictions_screens.dart';
 import '../../core/design/app_design.dart';
 import '../explore/explore_screen.dart';
 import '../profile/models/user_profile.dart';
@@ -96,6 +97,15 @@ class _AuthorityWorkspaceState extends State<AuthorityWorkspace>
       appBar: AppBar(
         title: const Text('Authority / Organization'),
         actions: [
+          IconButton(
+            tooltip: 'Predictions',
+            icon: const Icon(Icons.insights_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => PredictionsHubScreen(profile: widget.profile),
+              ),
+            ),
+          ),
           IconButton(
             tooltip: 'Refresh access',
             onPressed: _loading ? null : _load,
