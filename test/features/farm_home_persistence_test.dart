@@ -83,12 +83,10 @@ void main() {
         ),
       );
       await tester.pump();
-      await tester.scrollUntilVisible(
-        find.text('Farm fields'),
-        250,
-        scrollable: find.byType(Scrollable).first,
+      // Profile > My Fields opens the fields screen through Home.
+      unawaited(
+        tester.state<HomeScreenState>(find.byType(HomeScreen)).openFields(),
       );
-      await tester.tap(find.text('Farm fields'));
       await tester.pump();
       expect(find.byType(FieldsScreen), findsNothing);
       store.reads.last.complete(
@@ -101,12 +99,10 @@ void main() {
           .position
           .jumpTo(0);
       await tester.pump();
-      await tester.scrollUntilVisible(
-        find.text('Farm fields'),
-        100,
-        scrollable: find.byType(Scrollable).first,
+      // Profile > My Fields opens the fields screen through Home.
+      unawaited(
+        tester.state<HomeScreenState>(find.byType(HomeScreen)).openFields(),
       );
-      await tester.tap(find.text('Farm fields'));
       await tester.pumpAndSettle();
       expect(
         tester.widget<FieldsScreen>(find.byType(FieldsScreen)).initialFields,
@@ -134,12 +130,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(store.loads, 1);
-      await tester.scrollUntilVisible(
-        find.text('Farm fields'),
-        250,
-        scrollable: find.byType(Scrollable).first,
+      // Profile > My Fields opens the fields screen through Home.
+      unawaited(
+        tester.state<HomeScreenState>(find.byType(HomeScreen)).openFields(),
       );
-      await tester.tap(find.text('Farm fields'));
       await tester.pumpAndSettle();
       final screen = tester.widget<FieldsScreen>(find.byType(FieldsScreen));
       screen.onFieldAdded(

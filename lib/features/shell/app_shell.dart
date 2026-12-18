@@ -140,78 +140,86 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   Widget _personalShell(BuildContext context) {
     return ValueListenableBuilder<String>(
       valueListenable: LocalStorageService.language,
-      builder: (context, language, _) => Scaffold(
-        body: ShellProfileView(
-          key: ValueKey(_accountUid),
-          future: _profileFuture,
-          onRetry: () => _refreshProfile(forceRefresh: true, reason: 'retry'),
-          builder: (profile) {
-            final pages = [
-              HomeScreen(
-                key: _homeKey,
-                profile: profile,
-                onProfileUpdated: () => _refreshProfile(),
+      // Back on another tab returns to Home; back on Home leaves the app.
+      builder: (context, language, _) => PopScope(
+        canPop: _selectedIndex == 0,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) setState(() => _selectedIndex = 0);
+        },
+        child: Scaffold(
+          body: ShellProfileView(
+            key: ValueKey(_accountUid),
+            future: _profileFuture,
+            onRetry: () => _refreshProfile(forceRefresh: true, reason: 'retry'),
+            builder: (profile) {
+              final pages = [
+                HomeScreen(
+                  key: _homeKey,
+                  profile: profile,
+                  onProfileUpdated: () => _refreshProfile(),
+                ),
+                ExploreScreen(profile: profile),
+                ComplaintsScreen(
+                  profile: profile,
+                  onProfileUpdated: () => _refreshProfile(),
+                ),
+                ProfileScreen(
+                  profile: profile,
+                  onOpenFields: () => _homeKey.currentState?.openFields(),
+                  onOpenIrrigation: () =>
+                      _homeKey.currentState?.openIrrigation(),
+                  onProfileUpdated: () => _refreshProfile(forceRefresh: true),
+                ),
+              ];
+              return IndexedStack(index: _selectedIndex, children: pages);
+            },
+          ),
+          bottomNavigationBar: SafeArea(
+            minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppDesign.canvas,
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(color: AppDesign.border),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x14000000),
+                    blurRadius: 18,
+                    offset: Offset(0, 5),
+                  ),
+                ],
               ),
-              ExploreScreen(profile: profile),
-              ComplaintsScreen(
-                profile: profile,
-                onProfileUpdated: () => _refreshProfile(),
+              clipBehavior: Clip.antiAlias,
+              child: NavigationBar(
+                backgroundColor: AppDesign.canvas,
+                indicatorColor: AppDesign.greenSoft,
+                elevation: 0,
+                selectedIndex: _selectedIndex,
+                onDestinationSelected: (index) =>
+                    setState(() => _selectedIndex = index),
+                destinations: [
+                  NavigationDestination(
+                    icon: const Icon(Iconsax.home_2),
+                    selectedIcon: const Icon(Iconsax.home_25),
+                    label: AppCopy.text('Home', 'ہوم'),
+                  ),
+                  NavigationDestination(
+                    icon: const Icon(Iconsax.map),
+                    selectedIcon: const Icon(Iconsax.map),
+                    label: AppCopy.text('Explore', 'دریافت'),
+                  ),
+                  NavigationDestination(
+                    icon: const Icon(Iconsax.note_text),
+                    selectedIcon: const Icon(Iconsax.note_215),
+                    label: AppCopy.text('Reports', 'رپورٹس'),
+                  ),
+                  NavigationDestination(
+                    icon: const Icon(Iconsax.profile_circle),
+                    selectedIcon: const Icon(Iconsax.profile_circle5),
+                    label: AppCopy.text('Profile', 'پروفائل'),
+                  ),
+                ],
               ),
-              ProfileScreen(
-                profile: profile,
-                onOpenFields: () => _homeKey.currentState?.openFields(),
-                onOpenIrrigation: () => _homeKey.currentState?.openIrrigation(),
-                onProfileUpdated: () => _refreshProfile(forceRefresh: true),
-              ),
-            ];
-            return IndexedStack(index: _selectedIndex, children: pages);
-          },
-        ),
-        bottomNavigationBar: SafeArea(
-          minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: Container(
-            decoration: BoxDecoration(
-              color: AppDesign.canvas,
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: AppDesign.border),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x14000000),
-                  blurRadius: 18,
-                  offset: Offset(0, 5),
-                ),
-              ],
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: NavigationBar(
-              backgroundColor: AppDesign.canvas,
-              indicatorColor: AppDesign.greenSoft,
-              elevation: 0,
-              selectedIndex: _selectedIndex,
-              onDestinationSelected: (index) =>
-                  setState(() => _selectedIndex = index),
-              destinations: [
-                NavigationDestination(
-                  icon: const Icon(Iconsax.home_2),
-                  selectedIcon: const Icon(Iconsax.home_25),
-                  label: AppCopy.text('Home', 'ہوم'),
-                ),
-                NavigationDestination(
-                  icon: const Icon(Iconsax.map),
-                  selectedIcon: const Icon(Iconsax.map),
-                  label: AppCopy.text('Explore', 'دریافت'),
-                ),
-                NavigationDestination(
-                  icon: const Icon(Iconsax.note_text),
-                  selectedIcon: const Icon(Iconsax.note_215),
-                  label: AppCopy.text('Reports', 'رپورٹس'),
-                ),
-                NavigationDestination(
-                  icon: const Icon(Iconsax.profile_circle),
-                  selectedIcon: const Icon(Iconsax.profile_circle5),
-                  label: AppCopy.text('Profile', 'پروفائل'),
-                ),
-              ],
             ),
           ),
         ),

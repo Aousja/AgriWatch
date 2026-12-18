@@ -227,4 +227,67 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
     },
   );
+
+  testWidgets('Back on another tab returns Home; Back on Home leaves the app', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        // Offline profile: the tabs and Back still work, and no Firebase is
+        // needed to build the Profile tab.
+        home: AppShell(
+          profileLoader: (_) => Future.error(StateError('offline')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    NavigationBar bar() =>
+        tester.widget<NavigationBar>(find.byType(NavigationBar));
+    PopScope scope() => tester.widget<PopScope>(
+      find.byWidgetPredicate((widget) => widget is PopScope).first,
+    );
+    expect(scope().canPop, isTrue);
+    await tester.tap(find.text('Reports'));
+    await tester.pumpAndSettle();
+    expect(bar().selectedIndex, 2);
+    expect(scope().canPop, isFalse);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(bar().selectedIndex, 0);
+    expect(scope().canPop, isTrue);
+  });
+
+  testWidgets('farmer Home: live drought and yield cards, no dead cards', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: HomeScreen(
+            profile: UserProfile(
+              uid: 'test-only',
+              role: 'farmer',
+              name: 'Test',
+              district: 'Kashmore',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('LIVE DROUGHT PREDICTIONS'), findsOneWidget);
+    expect(find.text('Explore Pakistan'), findsNothing);
+    expect(find.text('Farm fields'), findsNothing);
+    expect(find.text('AI predictions'), findsNothing);
+    expect(
+      find.text('Live drought monitoring is not connected.'),
+      findsNothing,
+    );
+    await tester.scrollUntilVisible(
+      find.text('Yield risk'),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Yield risk'), findsOneWidget);
+  });
 }

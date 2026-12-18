@@ -603,8 +603,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         const SizedBox(height: 16),
         Text(
           _copy(
-            'After saving, open Farm fields from Home to enter your crop and watering plan.',
-            'محفوظ کرنے کے بعد ہوم سے میرے کھیت کھول کر فصل اور آبپاشی کا منصوبہ درج کریں۔',
+            'After saving, open My Fields in Profile to enter your crop and watering plan.',
+            'محفوظ کرنے کے بعد پروفائل میں میرے کھیت کھول کر فصل اور آبپاشی کا منصوبہ درج کریں۔',
           ),
         ),
       ],

@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:agriwatch/core/services/local_storage_service.dart';
+import 'package:agriwatch/features/explore/models/explore_geography.dart';
+import 'package:agriwatch/features/predictions/district_locator_map.dart';
 import 'package:agriwatch/features/predictions/predictions_api.dart';
 import 'package:agriwatch/features/predictions/predictions_screens.dart';
 import 'package:agriwatch/features/profile/models/user_profile.dart';
@@ -38,6 +40,31 @@ Map<String, dynamic> prediction(
     'temperature_c': 33.9,
   },
 };
+
+ExploreBoundary box(String name, double x) => ExploreBoundary(
+  id: name,
+  name: name,
+  province: null,
+  pathData: 'M$x,0L${x + 40},0L${x + 40},40L$x,40Z',
+  center: Offset(x + 20, 20),
+  bounds: Rect.fromLTWH(x, 0, 40, 40),
+);
+
+final testMap = ExploreGeography(
+  boundaryYear: '2019',
+  source: 'test',
+  license: 'test',
+  note: 'test',
+  provinces: [box('Sindh', 0)],
+  districts: [
+    box('Kashmore', 0),
+    box('Vihari', 50),
+    box('Azad Kashmir', 100),
+    box('Mirpurkhas', 150),
+  ],
+);
+
+Future<ExploreGeography> loadTestMap() async => testMap;
 
 DroughtApi fakeApi() => DroughtApi(
   baseUrl: 'https://drought.test',
@@ -150,26 +177,79 @@ void main() {
   ) async {
     await setLanguage('en');
     await tester.pumpWidget(
-      app(DroughtPredictionScreen(api: fakeApi(), initialDistrict: 'Kashmore')),
+      app(
+        DroughtPredictionScreen(
+          api: fakeApi(),
+          initialDistrict: 'Kashmore',
+          geographyLoader: loadTestMap,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.text('90%'), findsOneWidget);
     expect(find.text('Severe'), findsOneWidget);
     expect(find.text('Drought warning for this district.'), findsOneWidget);
     expect(find.text('Past predictions'), findsOneWidget);
+    expect(find.text('Kashmore is marked on the map.'), findsOneWidget);
+    expect(find.byType(DistrictLocatorMap), findsOneWidget);
+    expect(find.text('What to do this month'), findsOneWidget);
+  });
+
+  test('map finds districts by exact name or known alias, never a guess', () {
+    expect(findMapDistrict(testMap, 'Kashmore')?.name, 'Kashmore');
+    expect(findMapDistrict(testMap, 'Vehari')?.name, 'Vihari');
+    // Mirpur is in Azad Kashmir, not Mirpurkhas in Sindh.
+    expect(findMapDistrict(testMap, 'Mirpur')?.name, 'Azad Kashmir');
+    expect(findMapDistrict(testMap, 'Larkana'), isNull);
+    expect(findMapDistrict(testMap, ''), isNull);
+  });
+
+  testWidgets('home card shows the live chance and opens the map screen', (
+    tester,
+  ) async {
+    await setLanguage('en');
+    await tester.pumpWidget(
+      app(
+        SingleChildScrollView(
+          child: LiveDroughtCard(district: 'Kashmore', api: fakeApi()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('LIVE DROUGHT PREDICTIONS'), findsOneWidget);
+    expect(find.text('90%'), findsOneWidget);
+    expect(find.text('Severe'), findsOneWidget);
+    await tester.tap(find.text('90%'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(DroughtPredictionScreen), findsOneWidget);
+  });
+
+  testWidgets('home card without a district asks for one', (tester) async {
+    await setLanguage('en');
+    await tester.pumpWidget(app(LiveDroughtCard(api: fakeApi())));
+    await tester.pump();
+    expect(
+      find.text('Add your district in Profile to see its drought prediction.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('drought prediction in Urdu is right-to-left', (tester) async {
     await setLanguage('ur');
     await tester.pumpWidget(
       app(
-        DroughtPredictionScreen(api: fakeApi(), initialDistrict: 'Kashmore'),
+        DroughtPredictionScreen(
+          api: fakeApi(),
+          initialDistrict: 'Kashmore',
+          geographyLoader: loadTestMap,
+        ),
         language: 'ur',
       ),
     );
     await tester.pumpAndSettle();
     expect(find.text('شدید'), findsOneWidget);
-    expect(find.text('خشک سالی کی پیشگوئی'), findsOneWidget);
+    expect(find.text('خشک سالی کی تازہ پیشگوئیاں'), findsOneWidget);
     expect(
       Directionality.of(tester.element(find.text('شدید'))),
       TextDirection.rtl,

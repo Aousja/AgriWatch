@@ -4,7 +4,9 @@ import '../../core/design/app_colors.dart';
 import '../../core/design/app_components.dart';
 import '../../core/design/app_design.dart';
 import '../../irrigation/api/locations.dart';
+import '../explore/models/explore_geography.dart';
 import '../profile/models/user_profile.dart';
+import 'district_locator_map.dart';
 import 'predictions_api.dart';
 
 /// Roles that see the all-district predictions overview.
@@ -346,9 +348,13 @@ class DroughtPredictionScreen extends StatefulWidget {
     super.key,
     required this.api,
     this.initialDistrict,
+    this.geographyLoader,
   });
   final DroughtApi api;
   final String? initialDistrict;
+
+  /// Map shapes; defaults to the bundled Pakistan districts (tests inject).
+  final Future<ExploreGeography> Function()? geographyLoader;
   @override
   State<DroughtPredictionScreen> createState() =>
       _DroughtPredictionScreenState();
@@ -399,7 +405,7 @@ class _DroughtPredictionScreenState extends State<DroughtPredictionScreen> {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppDesign.canvas,
     appBar: AppBar(
-      title: Text(_t('Drought prediction', 'خشک سالی کی پیشگوئی')),
+      title: Text(_t('Live drought predictions', 'خشک سالی کی تازہ پیشگوئیاں')),
     ),
     body: ListView(
       padding: const EdgeInsets.all(20),
@@ -409,8 +415,44 @@ class _DroughtPredictionScreenState extends State<DroughtPredictionScreen> {
         _Async<(DroughtPrediction, List<DroughtHistoryPoint>)>(
           future: _load,
           onRetry: () => _select(_district),
-          builder: (data) =>
+          builder: (data) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AppCard(
+                child: DistrictLocatorMap(
+                  key: ValueKey(data.$1.district),
+                  district: data.$1.district,
+                  color: riskColor(data.$1.riskLevel),
+                  loader: widget.geographyLoader,
+                ),
+              ),
+              const SizedBox(height: 14),
               DroughtPredictionView(prediction: data.$1, history: data.$2),
+              const SizedBox(height: 16),
+              AppSectionHeader(
+                title: _t('What to do this month', 'اس ماہ کیا کریں'),
+              ),
+              const SizedBox(height: 8),
+              for (final tip in cropGuidance(data.$1, urdu: AppCopy.isUrdu))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: AppCard(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.check_circle_outline,
+                          color: AppColors.green,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(child: Text(tip)),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ],
     ),
@@ -983,4 +1025,203 @@ class _PredictionsOverviewScreenState extends State<PredictionsOverviewScreen> {
       },
     ),
   );
+}
+
+// ---------------------------------------------------------------- home card
+
+/// Home card: the live drought prediction for the farmer's district. Tapping
+/// opens [DroughtPredictionScreen] (map, overview, history, guidance).
+class LiveDroughtCard extends StatefulWidget {
+  const LiveDroughtCard({super.key, this.district, this.api});
+  final String? district;
+  final DroughtApi? api;
+  @override
+  State<LiveDroughtCard> createState() => _LiveDroughtCardState();
+}
+
+class _LiveDroughtCardState extends State<LiveDroughtCard> {
+  late final DroughtApi _api = widget.api ?? DroughtApi();
+  Future<DroughtPrediction>? _load;
+  bool _failed = false;
+
+  String? get _district {
+    final d = widget.district?.trim();
+    return d == null || d.isEmpty ? null : d;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _fetch();
+  }
+
+  @override
+  void didUpdateWidget(LiveDroughtCard old) {
+    super.didUpdateWidget(old);
+    if (old.district != widget.district) _fetch();
+  }
+
+  void _fetch() {
+    final d = _district;
+    _failed = false;
+    final load = d == null ? null : _api.predict(d);
+    load?.then(
+      (_) {},
+      onError: (Object _) {
+        _failed = true;
+      },
+    );
+    _load = load;
+  }
+
+  Future<void> _open() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            DroughtPredictionScreen(api: _api, initialDistrict: _district),
+      ),
+    );
+    // A failed card reloads when the farmer comes back (e.g. network restored).
+    if (mounted && _failed) setState(_fetch);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const soft = Color(0xFFD3DECC);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: _open,
+        borderRadius: BorderRadius.circular(22),
+        child: Ink(
+          padding: const EdgeInsets.all(19),
+          decoration: BoxDecoration(
+            color: AppColors.greenDark,
+            image: const DecorationImage(
+              image: AssetImage('assets/images/wheat-field.jpg'),
+              fit: BoxFit.cover,
+              opacity: .22,
+            ),
+            borderRadius: BorderRadius.circular(22),
+          ),
+          child: FutureBuilder<DroughtPrediction>(
+            future: _load,
+            builder: (context, snapshot) {
+              final p = snapshot.data;
+              final loading =
+                  _load != null &&
+                  snapshot.connectionState != ConnectionState.done;
+              final String message;
+              if (_district == null) {
+                message = _t(
+                  'Add your district in Profile to see its drought prediction.',
+                  'خشک سالی کی پیشگوئی دیکھنے کے لیے پروفائل میں اپنا ضلع شامل کریں۔',
+                );
+              } else if (loading) {
+                message = _t(
+                  'Loading the prediction for $_district…',
+                  '$_district کی پیشگوئی لوڈ ہو رہی ہے…',
+                );
+              } else if (p == null) {
+                message = _t(
+                  'Could not load the prediction for $_district. Tap to try again.',
+                  '$_district کی پیشگوئی لوڈ نہیں ہو سکی۔ دوبارہ کوشش کے لیے ٹیپ کریں۔',
+                );
+              } else {
+                message = _t(
+                  'chance of drought in ${_month(p.predictionFor)} · ${p.district}',
+                  '${_month(p.predictionFor)} میں خشک سالی کا امکان · ${p.district}',
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.radar, color: soft, size: 17),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: Text(
+                          _t(
+                            'LIVE DROUGHT PREDICTIONS',
+                            'خشک سالی کی تازہ پیشگوئیاں',
+                          ),
+                          style: TextStyle(
+                            color: soft,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: AppCopy.isUrdu ? 0 : 1.2,
+                          ),
+                        ),
+                      ),
+                      if (p != null) RiskBadge(p.riskLevel),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  if (p != null)
+                    Text(
+                      '${p.probabilityPercent.toStringAsFixed(0)}%',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 40,
+                        fontWeight: FontWeight.w800,
+                        height: 1.1,
+                      ),
+                    ),
+                  if (loading)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 10),
+                      child: LinearProgressIndicator(
+                        color: Colors.white,
+                        backgroundColor: Color(0x33FFFFFF),
+                      ),
+                    ),
+                  Text(
+                    message,
+                    style: const TextStyle(color: soft, height: 1.35),
+                  ),
+                  if (p != null && p.warning) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      _t(
+                        'Drought warning for this district.',
+                        'اس ضلع کے لیے خشک سالی کا انتباہ۔',
+                      ),
+                      style: const TextStyle(
+                        color: Color(0xFFFFD7C2),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _t('Map and details', 'نقشہ اور تفصیل'),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          AppCopy.isUrdu
+                              ? Icons.chevron_left
+                              : Icons.chevron_right,
+                          color: Colors.white,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
 }

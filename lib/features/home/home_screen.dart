@@ -354,7 +354,7 @@ class HomeScreenState extends State<HomeScreen> {
               isUrdu: isUrdu,
             ),
             const SizedBox(height: 22),
-            if (profile != null)
+            if (profile != null && !isFarmer)
               _actionCard(
                 icon: Icons.public,
                 title: AppCopy.text('Explore Pakistan', 'پاکستان دریافت کریں'),
@@ -455,37 +455,7 @@ class HomeScreenState extends State<HomeScreen> {
                 if (_farmBusy) const LinearProgressIndicator(),
                 const SizedBox(height: 16),
               ],
-              _districtOutlook(
-                district: district,
-                onOpenMonitoring: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => Scaffold(
-                      appBar: AppBar(
-                        title: Text(AppCopy.text('Explore', 'دریافت')),
-                      ),
-                      body: ExploreScreen(
-                        profile: profile,
-                        initialDistrictName: district,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-              _actionCard(
-                icon: Icons.grass,
-                title: AppCopy.text('Farm fields', 'میرے کھیت'),
-                subtitle: _activeField == null
-                    ? AppCopy.text(
-                        'Manage your fields and crop details.',
-                        'اپنے کھیتوں اور فصلوں کی تفصیلات کا انتظام کریں۔',
-                      )
-                    : AppCopy.text(
-                        'Active field: ${_activeField!.name}',
-                        'فعال کھیت: ${_activeField!.name}',
-                      ),
-                onTap: () => _openFields(context),
-              ),
+              LiveDroughtCard(district: district),
               const SizedBox(height: 24),
               // Smart irrigation opens the AI irrigation advisor (M10). The
               // manual planner stays under Profile > Irrigation Plans.
@@ -500,7 +470,23 @@ class HomeScreenState extends State<HomeScreen> {
                 onTap: () => openIrrigationAdvisor(context),
               ),
               const SizedBox(height: 10),
-              _predictionsCard(context, profile, crop: _activeField?.crop),
+              _actionCard(
+                icon: Icons.grass_outlined,
+                color: AppColors.goldPale,
+                title: AppCopy.text('Yield risk', 'پیداوار کا خطرہ'),
+                subtitle: AppCopy.text(
+                  'This year’s expected yield for your district against the usual.',
+                  'آپ کے ضلع میں اس سال کی متوقع پیداوار معمول کے مقابلے میں۔',
+                ),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => YieldRiskScreen(
+                      initialDistrict: district,
+                      crop: _activeField?.crop,
+                    ),
+                  ),
+                ),
+              ),
               const SizedBox(height: 24),
               AppSectionHeader(
                 title: AppCopy.text(
@@ -808,96 +794,6 @@ class HomeScreenState extends State<HomeScreen> {
     return isUrdu ? urdu[month - 1] : english[month - 1];
   }
 
-  Widget _districtOutlook({
-    required String? district,
-    required VoidCallback onOpenMonitoring,
-  }) => Container(
-    padding: const EdgeInsets.all(19),
-    decoration: BoxDecoration(
-      color: AppColors.greenDark,
-      image: const DecorationImage(
-        image: AssetImage('assets/images/wheat-field.jpg'),
-        fit: BoxFit.cover,
-        opacity: .22,
-      ),
-      borderRadius: BorderRadius.circular(22),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            const Icon(Iconsax.map, color: Color(0xFFD4DDBF), size: 16),
-            const SizedBox(width: 7),
-            Expanded(
-              child: Text(
-                AppCopy.text('DISTRICT OUTLOOK', 'ضلعی صورتحال'),
-                style: AppTypography.eyebrow.copyWith(
-                  color: const Color(0xFFD4DDBF),
-                  letterSpacing: AppCopy.isUrdu ? 0 : 1.3,
-                ),
-              ),
-            ),
-            _statusChip(
-              AppCopy.text('DATA UNAVAILABLE', 'معلومات دستیاب نہیں'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 22),
-        Text(
-          AppCopy.text(
-            'Live drought monitoring is not connected.',
-            'خشک سالی کی براہ راست نگرانی منسلک نہیں۔',
-          ),
-          style:
-              (AppCopy.isUrdu
-                      ? AppTypography.urduHeroTitle
-                      : AppTypography.title)
-                  .copyWith(color: Colors.white, height: 1.25),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          district == null
-              ? AppCopy.text(
-                  'Add a district to see relevant local information when monitoring becomes available.',
-                  'مقامی نگرانی دستیاب ہونے پر متعلقہ معلومات کے لیے اپنا ضلع شامل کریں۔',
-                )
-              : AppCopy.text(
-                  'Monitoring information for $district will appear here when a live source is connected.',
-                  '$district کی نگرانی کی معلومات براہ راست ذریعہ منسلک ہونے پر یہاں دکھائی جائے گی۔',
-                ),
-          style: (AppCopy.isUrdu ? AppTypography.urdu : AppTypography.bodyCopy)
-              .copyWith(color: const Color(0xFFD3DECC)),
-        ),
-        const SizedBox(height: 12),
-        Align(
-          alignment: AlignmentDirectional.centerEnd,
-          child: TextButton.icon(
-            onPressed: onOpenMonitoring,
-            icon: Icon(
-              AppCopy.isUrdu ? Iconsax.arrow_left_2 : Iconsax.arrow_right_3,
-              size: 16,
-            ),
-            label: Text(
-              AppCopy.text('Open monitoring', 'نگرانی کھولیں'),
-              style: TextStyle(
-                fontFamily: AppCopy.isUrdu
-                    ? AppTypography.urduFamily
-                    : AppTypography.bodyFamily,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            style: TextButton.styleFrom(
-              foregroundColor: Colors.white,
-              minimumSize: const Size(48, 44),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-
   Widget _publicOutlook(
     BuildContext context, {
     required bool isOfficer,
@@ -953,25 +849,6 @@ class HomeScreenState extends State<HomeScreen> {
               .copyWith(color: AppColors.inkSoft),
         ),
       ],
-    ),
-  );
-
-  Widget _statusChip(String label) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-    decoration: BoxDecoration(
-      border: Border.all(color: const Color(0x66D8E4CA)),
-      borderRadius: BorderRadius.circular(6),
-    ),
-    child: Text(
-      label,
-      style: AppTypography.eyebrow.copyWith(
-        color: const Color(0xFFD8E4CA),
-        fontSize: AppCopy.isUrdu ? 9 : 7,
-        letterSpacing: AppCopy.isUrdu ? 0 : .8,
-        fontFamily: AppCopy.isUrdu
-            ? AppTypography.urduFamily
-            : AppTypography.bodyFamily,
-      ),
     ),
   );
 
